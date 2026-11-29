@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+</head>
+<body>
+<title>Adventsrechnen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: a winter-night board — draw strip on top, 24 perforated doors below, task opens as a large overlay for the smartboard. Single deliberate night look. */
+:root {
+  --night: #0f1d33;
+  --night-2: #182b4a;
+  --night-3: #23395d;
+  --snow: #f4f0e6;
+  --paper: #fbf7ec;
+  --ink: #1d2433;
+  --gold: #e8b64a;
+  --gold-soft: #f3d58f;
+  --pine: #235b4b;
+  --berry: #9d3443;
+  --spruce: #2e4d7c;
+  --muted: #a7b6cc;
+  --good: #3c9a62;
+  --bad: #d0545f;
+  --display: "Grandstander", "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Nunito", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(120% 80% at 50% 0%, var(--night-2), var(--night) 70%) fixed, var(--night);
+  color: var(--snow);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 1120px; margin: 0 auto;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px;
+}
+header.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 20px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1; margin: 0; color: var(--gold-soft); letter-spacing: .01em; text-wrap: balance; }
+.sub { margin: 6px 0 0; color: var(--muted); font-weight: 600; }
+button { font: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.btn {
+  border: 0; border-radius: 999px; padding: 10px 18px; font-weight: 800;
+  background: var(--night-3); color: var(--snow);
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn:hover { background: #2c4670; }
+.btn.gold { background: var(--gold); color: var(--ink); }
+.btn.gold:hover { background: var(--gold-soft); }
+.btn.big { font-size: 1.25rem; padding: 14px 26px; }
+.btn.ghost { background: transparent; color: var(--muted); padding: 8px 10px; text-decoration: underline; text-underline-offset: 3px; }
+.btn.ghost:hover { color: var(--snow); background: transparent; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.notice { background: rgba(232,182,74,.12); border: 1px solid rgba(232,182,74,.45); color: var(--gold-soft); padding: 10px 14px; border-radius: 12px; font-weight: 600; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.notice .btn { padding: 6px 14px; }
+
+/* Draw strip */
+.draw {
+  background: rgba(24,43,74,.82); border: 1px solid rgba(167,182,204,.18);
+  border-radius: 20px; padding: 18px 20px;
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 14px 20px; align-items: center;
+}
+.draw .label { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.who { font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 6vw, 3.6rem); line-height: 1.05; color: var(--snow); min-height: 1.1em; overflow-wrap: anywhere; }
+.who.idle { color: var(--muted); font-size: clamp(1.4rem, 3.6vw, 2rem); font-weight: 700; }
+.who.rolling { color: var(--gold-soft); }
+.who.chosen { color: var(--gold); animation: pop .5s ease-out; }
+.hint { margin: 4px 0 0; color: var(--muted); font-weight: 600; }
+.draw-actions { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.progress { font-size: .9rem; color: var(--muted); font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) {
+  .draw { grid-template-columns: 1fr; }
+  .draw-actions { align-items: stretch; }
+}
+
+/* Door board */
+.board {
+  display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 14px;
+  padding: 18px; border-radius: 24px;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(232,182,74,.08), transparent 40%),
+    linear-gradient(160deg, #1a3155, #12223d);
+  border: 1px solid rgba(232,182,74,.25);
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+@media (max-width: 900px) { .board { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+@media (max-width: 520px) { .board { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; padding: 12px; } }
+.door {
+  position: relative; aspect-ratio: 1 / 1.12; max-width: 100%;
+  border: 0; border-radius: 10px; padding: 0;
+  background: var(--c, var(--pine)); color: var(--gold);
+  font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 4.4vw, 2.6rem);
+  display: grid; place-items: center;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.18), 0 6px 0 rgba(0,0,0,.28);
+  transition: transform .15s ease, box-shadow .15s ease;
+  overflow: hidden;
+}
+.door::after { /* perforated cut line */
+  content: ""; position: absolute; inset: 7px; border-radius: 6px;
+  border: 2px dashed rgba(244,240,230,.32); pointer-events: none;
+}
+.door.arch { border-radius: 50% 50% 10px 10px / 30% 30% 10px 10px; }
+.door.arch::after { border-radius: 50% 50% 6px 6px / 30% 30% 6px 6px; }
+.door.c1 { --c: var(--pine); }
+.door.c2 { --c: var(--berry); }
+.door.c3 { --c: var(--spruce); }
+.door.d24 { --c: var(--gold); color: var(--berry); }
+.door.d24::after { border-color: rgba(157,52,67,.45); }
+.door .knob { position: absolute; right: 16%; top: 54%; width: 9px; height: 9px; border-radius: 50%; background: rgba(244,240,230,.55); }
+.door:not(.open):hover { transform: translateY(-3px) rotate(-1deg); box-shadow: inset 0 0 0 2px rgba(0,0,0,.18), 0 9px 0 rgba(0,0,0,.28); }
+.door.open {
+  background: var(--paper); color: var(--ink); cursor: pointer;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.08), inset 0 8px 18px rgba(0,0,0,.18);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.door.open::after { border: 0; }
+.door.open::before { /* the swung-open leaf, seen edge on */
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 11%;
+  background: var(--c); box-shadow: 3px 0 6px rgba(0,0,0,.25);
+}
+.door.open .pic { font-size: clamp(1.8rem, 5vw, 2.8rem); line-height: 1; }
+.door.open .num { position: absolute; top: 6px; right: 9px; font-size: .9rem; color: var(--berry); }
+.door.open .kid { font-family: var(--body); font-size: clamp(.7rem, 1.6vw, .85rem); font-weight: 800; color: #5a6274; max-width: 86%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-left: 8%; }
+.door.wiggle { animation: wiggle .4s ease; }
+
+footer.foot { display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; color: var(--muted); font-size: .9rem; font-weight: 600; }
+.status::before { content: "●"; margin-right: 6px; color: var(--muted); }
+.status.saved::before { color: var(--good); }
+.status.local::before { color: var(--gold); }
+.status.error::before { color: var(--bad); }
+
+/* Overlays */
+.overlay {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(6,12,24,.72); backdrop-filter: blur(3px);
+  display: grid; justify-items: center; align-items: start;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+}
+.sheet {
+  position: relative; width: min(980px, 100%); margin-block: auto;
+  background: var(--paper); color: var(--ink);
+  border-radius: 24px; padding: 24px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.5);
+}
+.sheet h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.4rem, 3.4vw, 2rem); margin: 0; line-height: 1.15; text-wrap: balance; }
+.eyebrow { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--berry); font-weight: 800; }
+.close-x { position: absolute; top: 12px; right: 12px; border: 0; background: transparent; font-size: 1.6rem; line-height: 1; color: #6b7385; padding: 6px 10px; border-radius: 8px; }
+.close-x:hover { background: rgba(0,0,0,.06); }
+
+.task-grid { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 760px) { .task-grid { grid-template-columns: 1fr; gap: 18px; } }
+
+.big-door-frame { perspective: 900px; width: 100%; max-width: 300px; margin: 0 auto; }
+.big-door {
+  position: relative; aspect-ratio: 1 / 1.12; width: 100%; max-width: 100%;
+  background: #efe6cf; border-radius: 14px; overflow: visible;
+  box-shadow: inset 0 10px 26px rgba(0,0,0,.25);
+}
+.big-door .inside { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(5rem, 16vw, 8.5rem); line-height: 1; }
+.leaf {
+  position: absolute; inset: 0; border-radius: 14px;
+  background: var(--c, var(--pine)); color: var(--gold);
+  display: grid; place-items: center;
+  font-family: var(--display); font-weight: 800; font-size: clamp(4rem, 12vw, 6.5rem);
+  transform-origin: left center; transition: transform 1.1s cubic-bezier(.2,.8,.2,1);
+  box-shadow: 0 8px 0 rgba(0,0,0,.25);
+  backface-visibility: hidden;
+}
+.leaf::after { content: ""; position: absolute; inset: 12px; border-radius: 9px; border: 3px dashed rgba(244,240,230,.35); }
+.leaf .knob { position: absolute; right: 14%; top: 52%; width: 16px; height: 16px; border-radius: 50%; background: rgba(244,240,230,.6); }
+.big-door.opened .leaf { transform: rotateY(-105deg); }
+.big-door.d24 .leaf { color: var(--berry); }
+
+.question { font-size: clamp(1.15rem, 2.6vw, 1.45rem); font-weight: 700; margin: 6px 0 0; max-width: 34ch; }
+.formula { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 8vw, 4.6rem); line-height: 1.05; margin: 10px 0 0; font-variant-numeric: tabular-nums; color: var(--ink); overflow-wrap: anywhere; }
+.story { font-size: clamp(1.25rem, 3vw, 1.7rem); font-weight: 700; line-height: 1.4; margin: 10px 0 0; }
+.answer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.answer {
+  min-width: 6ch; min-height: 64px; padding: 4px 18px;
+  font-family: var(--display); font-weight: 800; font-size: 2.6rem; line-height: 1.3;
+  background: #fff; border: 3px solid #d6cdb6; border-radius: 14px; color: var(--ink);
+  font-variant-numeric: tabular-nums; text-align: center;
+}
+.answer.empty { color: #b9b19c; }
+.answer.wrong { border-color: var(--bad); animation: shake .45s ease; }
+.answer.right { border-color: var(--good); background: #e9f6ee; }
+.story { line-height: 1.9; }
+.mixed { display: inline-flex; align-items: center; gap: .12em; vertical-align: middle; margin: 0 .12em; }
+.fr { display: inline-flex; flex-direction: column; align-items: center; font-size: .78em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.fr > span:first-child { border-bottom: 2px solid currentColor; padding: 0 .18em; }
+.fr > span:last-child { padding: 0 .18em; }
+.dec { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.answer-box { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; background: #fff; border: 3px solid #d6cdb6; border-radius: 16px; }
+.answer-box.wrong { border-color: var(--bad); animation: shake .45s ease; }
+.answer-box.right { border-color: var(--good); background: #e9f6ee; }
+.fracwrap { display: flex; align-items: center; gap: 10px; }
+.fracin { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.fracin .bar { height: 4px; background: var(--ink); border-radius: 2px; }
+.slot { min-width: 72px; height: 54px; padding: 0 8px; border: 2px dashed #cfc3a4; border-radius: 10px; background: var(--paper); color: var(--ink); font-family: var(--display); font-weight: 800; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.slot.whole { min-width: 60px; height: 70px; font-size: 2.4rem; }
+.slot.active { border: 3px solid var(--gold); background: #fff4d6; }
+.slot.int { min-width: 140px; height: 66px; font-size: 2.6rem; border-style: solid; }
+.slot.int.empty { color: #b9b19c; }
+.unit { font-weight: 800; font-size: 1.4rem; color: #5a6274; }
+.taskhint { margin: 10px 0 0; color: #5a6274; font-weight: 600; max-width: 46ch; }
+.recap { margin: 6px 0 10px; font-weight: 700; font-size: 1.2rem; line-height: 1.9; }
+.recap.story-small { font-weight: 600; font-size: 1.05rem; color: #4a5263; }
+fieldset.types { border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.types legend { font-weight: 800; font-size: .95rem; padding: 0; margin-bottom: 8px; }
+fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
+.checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; }
+@media (max-width: 620px) { .checks { grid-template-columns: 1fr; } }
+.formula { font-size: clamp(2.2rem, 6vw, 3.4rem); margin: 8px 0 0; }
+.column {
+  display: inline-grid; grid-template-columns: repeat(var(--w), 1.15em); margin: 12px 0 0;
+  font-family: var(--display); font-weight: 800; font-size: clamp(2.2rem, 6vw, 3.2rem); color: var(--ink);
+  padding: .25em .35em; border-radius: 10px; max-width: 100%;
+  background-color: #ffffff;
+  background-image: linear-gradient(#cfe0f2 1px, transparent 1px), linear-gradient(90deg, #cfe0f2 1px, transparent 1px);
+  background-size: .575em .575em; background-position: .35em .25em;
+  box-shadow: inset 0 0 0 2px #d6cdb6;
+}
+.cc { height: 1.15em; line-height: 1.15em; text-align: center; font-variant-numeric: tabular-nums; }
+.cc.op { color: var(--berry); }
+.cc.res { border-top: 4px solid var(--ink); color: var(--pine); }
+.feedback { font-weight: 800; font-size: 1.15rem; min-height: 1.6em; margin: 10px 0 0; }
+.feedback.bad { color: var(--bad); }
+.feedback.good { color: var(--good); }
+
+.pad { display: grid; grid-template-columns: repeat(3, minmax(0, 76px)); gap: 8px; margin-top: 14px; }
+.pad button {
+  height: 60px; border-radius: 14px; border: 0;
+  background: #ece3cc; color: var(--ink);
+  font-family: var(--display); font-weight: 800; font-size: 1.7rem;
+  box-shadow: 0 4px 0 #cfc3a4;
+}
+.pad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #cfc3a4; }
+.pad button.fn { font-size: 1.1rem; background: #e2d8bd; }
+.task-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.task-actions .btn.gold { box-shadow: 0 4px 0 #b88a2a; }
+.task-actions .btn.ghost { color: #6b7385; }
+
+.reward {
+  margin-top: 6px; padding: 16px 18px; border-radius: 16px;
+  background: #fff4d6; border: 2px solid var(--gold);
+}
+.reward .who-gets { font-family: var(--display); font-weight: 800; font-size: clamp(1.4rem, 3.4vw, 1.9rem); color: var(--berry); line-height: 1.2; }
+.reward .what { font-size: 1.2rem; font-weight: 700; margin-top: 4px; }
+#confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; border-radius: 24px; }
+
+/* Settings */
+.settings { width: min(760px, 100%); }
+.form { display: grid; gap: 16px; margin-top: 16px; }
+.form .row { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+@media (max-width: 620px) { .form .row { grid-template-columns: 1fr; } }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field label, .field .lbl { font-weight: 800; font-size: .95rem; }
+.field small { color: #6b7385; font-weight: 600; }
+.field input[type=text], .field textarea, .field select {
+  font: inherit; color: var(--ink); background: #fff;
+  border: 2px solid #d6cdb6; border-radius: 12px; padding: 10px 12px; width: 100%;
+}
+.field textarea { min-height: 220px; resize: vertical; line-height: 1.45; }
+.field textarea.short { min-height: 110px; }
+.check { display: flex; gap: 10px; align-items: flex-start; font-weight: 700; }
+.check input { width: 22px; height: 22px; margin-top: 2px; accent-color: var(--pine); }
+.danger { border-top: 1px dashed #d6cdb6; padding-top: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.btn.red { background: #f3dcdc; color: #8c2632; }
+.btn.red.armed { background: var(--bad); color: #fff; }
+.btn.dark { background: var(--ink); color: var(--snow); }
+.sheet-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  background: var(--snow); color: var(--ink); padding: 12px 20px; border-radius: 999px; font-weight: 800; z-index: 80;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4); max-width: calc(100% - 32px); text-align: center;
+}
+
+
+/* Door ornaments */
+.door .n { position: relative; z-index: 1; text-shadow: 0 2px 0 rgba(0,0,0,.28); }
+.door.d24 .n { text-shadow: 0 2px 0 rgba(255,255,255,.35); }
+.deco { position: absolute; width: 28%; pointer-events: none; z-index: 0; line-height: 0; }
+.deco svg { width: 100%; height: auto; display: block; overflow: visible; }
+.deco.tl { left: 12%; top: 11%; }
+.deco.tr { right: 12%; top: 11%; }
+.deco.bl { left: 11%; bottom: 9%; }
+.deco.br { right: 11%; bottom: 9%; }
+.deco.sm { width: 17%; }
+.deco.hang-l { left: 16%; top: 0; width: 21%; transform-origin: 50% 0; animation: swing 4.5s ease-in-out infinite; }
+.deco.hang-r { right: 16%; top: 0; width: 21%; transform-origin: 50% 0; animation: swing 5s ease-in-out infinite reverse; }
+.door.arch .deco.tl, .door.arch .deco.tr { top: 24%; }
+.deco.twinkle svg { animation: twinkle 3.2s ease-in-out infinite; transform-origin: 50% 50%; }
+.deco.tr.twinkle svg { animation-delay: -1.4s; }
+.door:not(.open):hover .deco.hang-l, .door:not(.open):hover .deco.hang-r { animation-duration: 1.2s; }
+@keyframes swing { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes twinkle { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .75; } }
+.leaf .deco { z-index: 0; }
+.leaf .n { position: relative; z-index: 1; text-shadow: 0 3px 0 rgba(0,0,0,.28); }
+@keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
+@keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Adventsrechnen</h1>
+      <p class="sub" id="subline">Klasse 3 · Dezember 2026</p>
+    </div>
+    <button class="btn" id="openSettings" type="button">⚙ Einstellungen</button>
+  </header>
+
+
+  <section class="draw" aria-live="polite">
+    <div>
+      <div class="label">Auslosung</div>
+      <div class="who idle" id="who">Wer ist heute Weihnachtswichtel?</div>
+      <p class="hint" id="drawHint">Das gezogene Kind sucht sich danach ein Türchen aus.</p>
+    </div>
+    <div class="draw-actions">
+      <button class="btn gold big" type="button" id="drawBtn">🎲 Kind ziehen</button>
+      <span class="progress" id="progress"></span>
+    </div>
+  </section>
+
+  <main class="board" id="board" aria-label="Die 24 Türchen"></main>
+
+  <footer class="foot">
+    <span class="status" id="status">Wird geladen …</span>
+    <span id="openedCount"></span>
+  </footer>
+</div>
+
+<!-- Task overlay -->
+<div class="overlay" id="taskOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="taskTitle">
+    <canvas id="confetti" aria-hidden="true"></canvas>
+    <button class="close-x" type="button" id="taskClose" aria-label="Schließen">×</button>
+    <div class="task-grid">
+      <div class="big-door-frame">
+        <div class="big-door" id="bigDoor">
+          <div class="inside" id="bigInside"></div>
+          <div class="leaf" id="bigLeaf"><span class="n" id="bigNum">7</span><span class="knob"></span></div>
+        </div>
+      </div>
+      <div id="taskSide">
+        <div class="eyebrow" id="taskEyebrow">Türchen 7</div>
+        <h2 id="taskTitle">Mia hat Türchen 7 gewählt</h2>
+
+        <div id="taskPart">
+          <p class="question" id="taskLead">Rechnet alle zusammen. Dann tippt Mia die Lösung ein.</p>
+          <div id="taskText"></div>
+          <div class="answer-row">
+            <div class="answer-box" id="answerBox" aria-live="polite">
+              <div class="fracwrap" id="fracBox">
+                <button type="button" class="slot whole" id="slot-w" data-slot="w" aria-label="Ganze (nur bei gemischter Zahl)"></button>
+                <div class="fracin">
+                  <button type="button" class="slot" id="slot-n" data-slot="n" aria-label="Zähler"></button>
+                  <span class="bar"></span>
+                  <button type="button" class="slot" id="slot-d" data-slot="d" aria-label="Nenner"></button>
+                </div>
+              </div>
+              <button type="button" class="slot int" id="intSlot" data-slot="i" aria-label="Ergebnis" hidden></button>
+            </div>
+            <span class="unit" id="unit"></span>
+          </div>
+          <p class="taskhint" id="taskHint"></p>
+          <p class="feedback" id="feedback" aria-live="assertive"></p>
+          <div class="pad" id="pad"></div>
+          <div class="task-actions">
+            <button class="btn gold big" type="button" id="checkBtn">Türchen öffnen</button>
+            <button class="btn ghost" type="button" id="newTaskBtn">Andere Aufgabe</button>
+          </div>
+        </div>
+
+        <div id="rewardPart" hidden>
+          <p class="feedback good" id="rightMsg">Richtig gerechnet!</p>
+          <p class="recap story-small" id="recapStory" hidden></p>
+          <p class="recap" id="recapSol"></p>
+          <div class="reward">
+            <div class="who-gets" id="rewardWho">Mia bekommt:</div>
+            <div class="what" id="rewardWhat"></div>
+          </div>
+          <div class="task-actions">
+            <button class="btn dark big" type="button" id="doneBtn">Fertig</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings overlay -->
+<div class="overlay" id="settingsOverlay" hidden>
+  <form class="sheet settings" id="settingsForm" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <button class="close-x" type="button" id="settingsClose" aria-label="Schließen">×</button>
+    <div class="eyebrow">Für die Lehrkraft</div>
+    <h2 id="setTitle">Einstellungen</h2>
+    <div class="form">
+      <div class="row">
+        <div class="field">
+          <label for="fClass">Name der Klasse</label>
+          <input type="text" id="fClass" maxlength="40" placeholder="z. B. Klasse 2b">
+        </div>
+        <div class="field">
+          <label for="fLevel">Schwierigkeit</label>
+          <select id="fLevel">
+            <option value="1">Leicht · Einmaleins mit 2, 3, 4, 5, 10 und ein Übertrag</option>
+            <option value="2">Mittel · alle Einmaleinsreihen und beliebige Überträge</option>
+            <option value="3">Schwer · Kernaufgaben mit 6, 7, 8, 9 und mehrere Überträge</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="fNames">Namen der Kinder</label>
+          <textarea id="fNames" spellcheck="false"></textarea>
+          <small>Ein Name pro Zeile.</small>
+        </div>
+        <div class="field">
+          <label for="fRewards">Belohnungen</label>
+          <textarea id="fRewards" class="short"></textarea>
+          <small>Eine Belohnung pro Zeile. Gibt es mehrere, wird der Reihe nach durchgewechselt (Türchen 1 bekommt die erste, Türchen 2 die zweite …). Eine Zeile reicht, wenn es immer dieselbe ist.</small>
+          <label class="check" for="fOnce" style="margin-top:8px">
+            <input type="checkbox" id="fOnce">
+            <span>Jedes Kind kommt erst wieder dran, wenn alle anderen auch dran waren.</span>
+          </label>
+        </div>
+      </div>
+      <fieldset class="types">
+        <legend>Aufgabenarten <small>(Zahlenraum bis 1000)</small></legend>
+        <div class="checks">
+          <label class="check" for="tMul"><input type="checkbox" id="tMul"><span>Kleines Einmaleins <small>(7 · 8)</small></span></label>
+          <label class="check" for="tDiv"><input type="checkbox" id="tDiv"><span>Geteilt-Aufgaben <small>(56 : 8)</small></span></label>
+          <label class="check" for="tAdd"><input type="checkbox" id="tAdd"><span>Schriftlich addieren <small>(untereinander, mit Übertrag)</small></span></label>
+          <label class="check" for="tSub"><input type="checkbox" id="tSub"><span>Schriftlich subtrahieren <small>(untereinander, mit Übertrag)</small></span></label>
+          <label class="check" for="tTausch"><input type="checkbox" id="tTausch"><span>Tauschaufgaben <small>(4 · 9 = 9 · ☐)</small></span></label>
+          <label class="check" for="tUmkehr"><input type="checkbox" id="tUmkehr"><span>Umkehraufgaben <small>(☐ + 347 = 812)</small></span></label>
+        </div>
+      </fieldset>
+      <div class="danger">
+        <span style="font-weight:600;color:#6b7385">Alle Türchen wieder schließen und die Liste „wer war schon dran“ leeren.</span>
+        <button class="btn red" type="button" id="resetBtn">Kalender zurücksetzen</button>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn" type="button" id="settingsCancel" style="background:#e7e0cd;color:var(--ink)">Abbrechen</button>
+        <button class="btn dark" type="submit">Speichern</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const KEY = "adventsrechnen-klasse3-v1";
+  const DEFAULT_STATE = {
+    version: 1, updated: 0, exampleNames: false,
+    className: "Klasse 3",
+    names: [],
+    rewards: ["Eine Überraschung aus dem Adventssäckchen"],
+    difficulty: 2, onceEach: true,
+    types: { mul: true, div: true, add: true, sub: true, tausch: true, umkehr: true },
+    opened: {},   // day -> {name, picture, reward, task, answer, at}
+    turns: []     // names in the order they opened a door
+  };
+  // Pictures behind each door, fixed by day
+  const PICS = ["⭐","🧦","🍪","⛄","🦌","🎅","🕯️","🔔","🧸","🍊","🛷","🦉","❄️","🐧","🍬","🧤","🎶","🌰","☕","🏠","⛸️","🎁","🎄","🌟"];
+  const DOOR_ORDER = [7,15,2,21,11,4,18,9,24,13,1,16,6,22,10,19,3,14,23,8,17,5,12,20];
+
+  const $ = (id) => document.getElementById(id);
+  let state = clone(DEFAULT_STATE);
+  let current = null;      // name currently drawn
+  let rolling = false;
+  let task = null;         // {day, kind, text, answer, formula}
+  let typed = "";
+  let solvedDay = null;
+  let lastFocus = null;
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function normalize(s) {
+    const d = clone(DEFAULT_STATE);
+    if (!s || typeof s !== "object") return d;
+    const out = Object.assign(d, s);
+    if (!Array.isArray(out.names)) out.names = [];
+    if (!Array.isArray(out.rewards) || !out.rewards.length) out.rewards = clone(DEFAULT_STATE.rewards);
+    if (!out.opened || typeof out.opened !== "object") out.opened = {};
+    if (!Array.isArray(out.turns)) out.turns = [];
+    out.difficulty = [1,2,3].includes(+out.difficulty) ? +out.difficulty : 2;
+    out.types = Object.assign(clone(DEFAULT_STATE.types), (out.types && typeof out.types === "object") ? out.types : {});
+    delete out.level;
+    return out;
+  }
+
+  /* ---------- Saving ---------- */
+  const artP = (window.claude && typeof window.claude.use === "function")
+    ? window.claude.use("artifact").catch(() => null) : Promise.resolve(null);
+  let canPublish = true;
+  let saveChain = Promise.resolve();
+
+  function setStatus(kind, text) {
+    const el = $("status");
+    el.className = "status " + kind;
+    el.textContent = text;
+  }
+  function saveLocal() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); return true; } catch (e) { return false; }
+  }
+  function save() {
+    state.updated = Date.now();
+    const okLocal = saveLocal();
+    const snapshot = JSON.stringify(state);
+    saveChain = saveChain.then(async () => {
+      const art = await artP;
+      if (!art || !canPublish) {
+        setStatus(okLocal ? "local" : "error", okLocal ? "Gespeichert in diesem Browser" : "Speichern ist hier nicht möglich");
+        return;
+      }
+      setStatus("", "Wird gespeichert …");
+      try {
+        await art.publish({ "state.json": { content: snapshot, contentType: "application/json" } });
+        setStatus("saved", "Gespeichert");
+      } catch (e) {
+        const c = e && e.code;
+        if (c === "conflict") { setStatus("", "Neuere Version wird geladen …"); return; }
+        if (["not_writer","not_granted","capability_disabled","capability_removed","not_declared","consent_required","read_only_path"].includes(c)) {
+          canPublish = false;
+          setStatus(okLocal ? "local" : "error", okLocal ? "Gespeichert in diesem Browser" : "Speichern ist hier nicht möglich");
+        } else if (c === "rate_limited") {
+          setStatus("error", "Kurz warten, dann wird beim nächsten Türchen mitgespeichert");
+        } else {
+          setStatus("error", okLocal ? "Online-Speichern fehlgeschlagen, im Browser gesichert" : "Speichern fehlgeschlagen");
+        }
+      }
+    });
+  }
+  async function load() {
+    let remote = null, local = null;
+    try {
+      const r = await fetch("state.json", { cache: "no-store" });
+      if (r.ok) remote = await r.json();
+    } catch (e) {}
+    try { const raw = localStorage.getItem(KEY); if (raw) local = JSON.parse(raw); } catch (e) {}
+    const pick = (local && (!remote || (local.updated || 0) > (remote.updated || 0))) ? local : remote;
+    state = normalize(pick || DEFAULT_STATE);
+    render();
+    const art = await artP;
+    if (pick === local && local && remote) setStatus("local", "Gespeichert in diesem Browser");
+    else setStatus(art ? "saved" : "local", art ? "Gespeichert" : "Gespeichert in diesem Browser");
+  }
+
+
+  /* ---------- Door ornaments ---------- */
+  const SVG = {
+    star: '<svg viewBox="0 0 40 40"><path d="M20 3l4.9 10.6 11.6 1.3-8.6 7.9 2.4 11.4L20 28.4 9.7 34.2l2.4-11.4L3.5 14.9l11.6-1.3z" fill="#f6d77e" stroke="#b98222" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 9l2.6 5.8" stroke="#fff6d6" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    candle: '<svg viewBox="0 0 40 44"><path d="M20 2c3.2 4.2 4.3 6.4 4.3 9a4.3 4.3 0 0 1-8.6 0c0-2.6 1.1-4.8 4.3-9z" fill="#f6a723"/><path d="M20 6.5c1.5 2 2.1 3.2 2.1 4.5a2.1 2.1 0 0 1-4.2 0c0-1.3.6-2.5 2.1-4.5z" fill="#fff3b0"/><path d="M20 13v3.5" stroke="#3a2a1a" stroke-width="1.4"/><rect x="14.5" y="16" width="11" height="21" rx="2" fill="#f4f0e6"/><rect x="15.5" y="17" width="3" height="19" rx="1.5" fill="#ffffff" opacity=".8"/><path d="M14.5 19.5c1.8 2.4 3.6-.6 5.2 1.4s3.8.6 5.8-1.6" fill="none" stroke="#ded5c2" stroke-width="1.6"/><path d="M7 41c4.5-3.6 8-3.6 13-1.2 5-2.4 8.5-2.4 13 1.2z" fill="#2f7a4f"/><circle cx="17.5" cy="38.6" r="2.1" fill="#d23b4a"/><circle cx="22.3" cy="38.9" r="2.1" fill="#d23b4a"/></svg>',
+    candy: '<svg viewBox="0 0 40 44"><path d="M15 41V15a7.5 7.5 0 0 1 15 0v3" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/><path d="M15 41V15a7.5 7.5 0 0 1 15 0v3" fill="none" stroke="#d23b4a" stroke-width="6.5" stroke-dasharray="3.6 4.2"/><path d="M13.2 39V15.5" stroke="#ffffff" stroke-width="1.2" opacity=".5"/></svg>',
+    holly: '<svg viewBox="0 0 44 32"><path d="M21 17C17 9 9 6 2 8c3 2 2 5 5 6-2 2 0 5 3 5 0 3 4 3 5 1 2 2 5 0 6-3z" fill="#2f7a4f" stroke="#1d5537" stroke-width="1"/><path d="M23 17c4-8 12-11 19-9-3 2-2 5-5 6 2 2 0 5-3 5 0 3-4 3-5 1-2 2-5 0-6-3z" fill="#3a8b5c" stroke="#1d5537" stroke-width="1"/><circle cx="19" cy="21" r="3.6" fill="#d23b4a"/><circle cx="25" cy="21.5" r="3.6" fill="#c22f40"/><circle cx="22" cy="26" r="3.6" fill="#e0505d"/><circle cx="18" cy="19.8" r="1" fill="#fff" opacity=".7"/></svg>',
+    flake: '<svg viewBox="0 0 40 40"><g stroke="#f4f0e6" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M20 4v32M6.1 12l27.8 16M6.1 28l27.8-16"/><path d="M15.5 6.5L20 10l4.5-3.5M15.5 33.5L20 30l4.5 3.5M5 17.3l5.4.8L8.6 23M35 17.3l-5.4.8 1.8 4.9M5 22.7"/></g></svg>',
+    bauble: (c, hi) => '<svg viewBox="0 0 40 64"><path d="M20 0v24" stroke="#d8c89a" stroke-width="1.4"/><rect x="15.5" y="22" width="9" height="6" rx="1.5" fill="#c9a24a"/><circle cx="20" cy="43" r="15" fill="' + c + '"/><path d="M5.6 40c9 4 19.8 4 28.8 0" fill="none" stroke="' + hi + '" stroke-width="2.4" opacity=".9"/><path d="M6.2 47c9 3.6 18.6 3.6 27.6 0" fill="none" stroke="' + hi + '" stroke-width="1.4" stroke-dasharray="2 3" opacity=".9"/><ellipse cx="14" cy="36" rx="3.6" ry="5.2" fill="#ffffff" opacity=".45" transform="rotate(30 14 36)"/></svg>'
+  };
+  const DECO_SETS = [
+    [["bauble", "hang-l"], ["candy", "br"]],
+    [["star", "tr", "twinkle"], ["candle", "bl"]],
+    [["candy", "bl"], ["star", "tl", "twinkle sm"], ["star", "tr", "twinkle"]],
+    [["bauble", "hang-r"], ["holly", "bl"]],
+    [["candle", "br"], ["flake", "tl", "sm"]],
+    [["bauble", "hang-l"], ["star", "br", "twinkle"], ["holly", "tr", "sm"]],
+    [["holly", "tl"], ["candy", "br"]]
+  ];
+  function decoNodes(day, colorIdx) {
+    const set = day === 24
+      ? [["star", "tl", "twinkle"], ["star", "tr", "twinkle sm"], ["candle", "bl"], ["candle", "br"]]
+      : DECO_SETS[(day * 5) % DECO_SETS.length];
+    // bauble colour chosen to stand out on the door colour (pine, berry, spruce)
+    const baubles = [["#d23b4a", "#f6d77e"], ["#e8b64a", "#fff1c4"], ["#d23b4a", "#f6d77e"]];
+    return set.map(([type, pos, extra]) => {
+      const s = document.createElement("span");
+      s.className = "deco " + pos + (extra ? " " + extra : "");
+      s.setAttribute("aria-hidden", "true");
+      s.innerHTML = type === "bauble" ? SVG.bauble(...baubles[colorIdx % 3]) : SVG[type];
+      return s;
+    });
+  }
+
+  /* ---------- Board ---------- */
+  function rewardFor(day) {
+    const list = state.rewards.filter(Boolean);
+    if (!list.length) return "Eine kleine Überraschung";
+    return list[(day - 1) % list.length];
+  }
+  function render() {
+    $("subline").textContent = (state.className || "Unsere Klasse") + " · Dezember " + new Date().getFullYear();
+    const board = $("board");
+    board.textContent = "";
+    DOOR_ORDER.forEach((day, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.day = day;
+      const o = state.opened[day];
+      const cls = ["door", "c" + ((i % 3) + 1)];
+      if ([2, 9, 13, 20].includes(day)) cls.push("arch");
+      if (day === 24) cls.push("d24");
+      if (o) cls.push("open");
+      b.className = cls.join(" ");
+      if (o) {
+        const n = document.createElement("span"); n.className = "num"; n.textContent = day;
+        const p = document.createElement("span"); p.className = "pic"; p.textContent = PICS[day - 1];
+        const k = document.createElement("span"); k.className = "kid"; k.textContent = o.name || "";
+        b.append(n, p, k);
+        b.setAttribute("aria-label", "Türchen " + day + ", geöffnet von " + (o.name || "jemandem"));
+      } else {
+        const num = document.createElement("span"); num.className = "n"; num.textContent = day;
+        const knob = document.createElement("span"); knob.className = "knob";
+        b.append(...decoNodes(day, i), num, knob);
+        b.setAttribute("aria-label", "Türchen " + day);
+      }
+      board.append(b);
+    });
+    const openedN = Object.keys(state.opened).length;
+    $("openedCount").textContent = openedN + " von 24 Türchen geöffnet";
+    renderProgress();
+  }
+  function counts() {
+    const c = new Map(state.names.map(n => [n, 0]));
+    state.turns.forEach(n => { if (c.has(n)) c.set(n, c.get(n) + 1); });
+    return c;
+  }
+  function pool() {
+    if (!state.onceEach) return state.names.slice();
+    const c = counts();
+    const min = Math.min(...c.values());
+    return state.names.filter(n => c.get(n) === min);
+  }
+  function renderProgress() {
+    const N = state.names.length;
+    if (!N) { $("progress").textContent = "Noch keine Namen eingetragen"; return; }
+    if (!state.onceEach) { $("progress").textContent = N + " Kinder im Lostopf"; return; }
+    const p = pool().length;
+    $("progress").textContent = p === N ? "Alle " + N + " Kinder sind im Lostopf" : "Noch " + p + " von " + N + " Kindern im Lostopf";
+  }
+
+  $("board").addEventListener("click", (e) => {
+    const b = e.target.closest(".door");
+    if (!b) return;
+    const day = +b.dataset.day;
+    const o = state.opened[day];
+    if (o) { showOpened(day); return; }
+    if (!current) {
+      b.classList.remove("wiggle"); void b.offsetWidth; b.classList.add("wiggle");
+      toast("Zuerst ein Kind ziehen, dann darf es ein Türchen aussuchen.");
+      return;
+    }
+    openTask(day);
+  });
+
+  /* ---------- Draw ---------- */
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function draw() {
+    if (rolling) return;
+    if (!state.names.length) { toast("Bitte zuerst Namen in den Einstellungen eintragen."); openSettings(); return; }
+    if (Object.keys(state.opened).length >= 24) { toast("Alle 24 Türchen sind schon offen. Frohe Weihnachten!"); return; }
+    const p = pool();
+    const pick = p[Math.floor(Math.random() * p.length)];
+    const who = $("who");
+    who.className = "who rolling";
+    $("drawBtn").disabled = true;
+    rolling = true;
+    const finish = () => {
+      rolling = false;
+      current = pick;
+      who.className = "who chosen";
+      who.textContent = pick;
+      $("drawHint").textContent = pick + " darf jetzt ein Türchen aussuchen.";
+      $("drawBtn").disabled = false;
+      $("drawBtn").textContent = "🎲 Neu ziehen";
+    };
+    if (reduce || state.names.length < 2) { finish(); return; }
+    let delay = 45, t = 0;
+    const spin = () => {
+      who.textContent = state.names[Math.floor(Math.random() * state.names.length)];
+      t += delay;
+      delay *= 1.12;
+      if (t < 2200) setTimeout(spin, delay); else finish();
+    };
+    spin();
+  }
+  $("drawBtn").addEventListener("click", draw);
+
+  /* ---------- Helpers ---------- */
+  const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  function renderSegs(el, segs) {
+    el.textContent = "";
+    (segs || []).forEach(s => el.append(document.createTextNode(String(s))));
+  }
+
+  /* ---------- Task generator (Klasse 3) ---------- */
+  const ROWS = { 1: [2, 5, 10, 3, 4], 2: [2, 3, 4, 5, 6, 7, 8, 9, 10], 3: [6, 7, 8, 9, 3, 4] };
+  const digits = (n) => String(n).split("").reverse().map(Number);
+  function carries(nums) { // number of columns with a carry when adding
+    let c = 0, n = 0;
+    for (let i = 0; i < 4; i++) {
+      const s = nums.reduce((t, x) => t + (digits(x)[i] || 0), 0) + c;
+      c = Math.floor(s / 10); if (c) n++;
+    }
+    return n;
+  }
+  function borrows(a, b) {
+    let br = 0, n = 0; const A = digits(a), B = digits(b);
+    for (let i = 0; i < A.length; i++) {
+      const d = A[i] - (B[i] || 0) - br;
+      br = d < 0 ? 1 : 0; if (br) n++;
+    }
+    return n;
+  }
+  function mulPair(diff) { return { a: R(2, 10), b: pickOne(ROWS[diff]) }; }
+  function addNums(diff) {
+    for (let i = 0; i < 500; i++) {
+      let nums;
+      if (diff === 3 && Math.random() < .4) nums = [R(110, 520), R(105, 380), R(21, 190)];
+      else nums = [R(120, 760), R(104, 640)];
+      const sum = nums.reduce((t, x) => t + x, 0);
+      if (sum > 1000) continue;
+      const c = carries(nums);
+      if (diff === 1 && c !== 1) continue;
+      if (diff === 2 && c < 1) continue;
+      if (diff === 3 && c < 2) continue;
+      return { nums, sum };
+    }
+    return { nums: [356, 248], sum: 604 };
+  }
+  function subNums(diff) {
+    for (let i = 0; i < 500; i++) {
+      const a = diff === 3 && Math.random() < .35 ? R(3, 9) * 100 + R(0, 9) : R(300, 999);
+      const b = R(102, a - 25);
+      const n = borrows(a, b);
+      if (diff === 1 && n !== 1) continue;
+      if (diff === 2 && n < 1) continue;
+      if (diff === 3 && n < 2) continue;
+      return { a, b, diff: a - b };
+    }
+    return { a: 723, b: 458, diff: 265 };
+  }
+  const MUL_STORY = [
+    { unit: "Nüsse", make: (a, b) => `In jedem Nikolausstiefel stecken ${b} Nüsse. Wie viele Nüsse sind in ${a} Stiefeln?` },
+    { unit: "Kugeln", make: (a, b) => `An jedem Zweig hängen ${b} Kugeln. Wie viele Kugeln hängen an ${a} Zweigen?` },
+    { unit: "Rentiere", make: (a, b) => `Jeder Schlitten wird von ${b} Rentieren gezogen. Wie viele Rentiere ziehen ${a} Schlitten?` },
+    { unit: "Plätzchen", make: (a, b) => `Auf jedem Blech liegen ${b} Plätzchen. Wie viele Plätzchen sind auf ${a} Blechen?` }
+  ];
+  const DIV_STORY = [
+    { unit: "Plätzchen", make: (c, b) => `${c} Plätzchen werden gerecht auf ${b} Teller verteilt. Wie viele Plätzchen liegen auf jedem Teller?` },
+    { unit: "Tüten", make: (c, b) => `${c} Strohsterne werden in Tüten mit je ${b} Sternen verpackt. Wie viele Tüten werden voll?` },
+    { unit: "Lebkuchen", make: (c, b) => `Die Wichtel teilen ${c} Lebkuchen gerecht unter ${b} Wichteln auf. Wie viele bekommt jeder Wichtel?` }
+  ];
+  const ADD_STORY = [
+    { unit: "Besucher", make: (n) => `Am Samstag kommen ${n[0]} Besucher auf den Weihnachtsmarkt, am Sonntag ${n[1]}${n[2] ? " und am Montag " + n[2] : ""}. Wie viele Besucher sind es zusammen?` },
+    { unit: "Briefe", make: (n) => `Beim Christkind kommen in der ersten Woche ${n[0]} Wunschzettel an, in der zweiten Woche ${n[1]}${n[2] ? " und in der dritten Woche " + n[2] : ""}. Wie viele Wunschzettel sind es?` }
+  ];
+  const SUB_STORY = [
+    { unit: "Lose", make: (a, b) => `Bei der Weihnachtstombola gibt es ${a} Lose. ${b} Lose sind schon verkauft. Wie viele Lose sind noch übrig?` },
+    { unit: "Lämpchen", make: (a, b) => `Die große Lichterkette hat ${a} Lämpchen. ${b} Lämpchen leuchten nicht mehr. Wie viele leuchten noch?` }
+  ];
+  const story = (s) => Math.random() < s;
+  function makeMul(diff) {
+    const { a, b } = mulPair(diff), ans = a * b;
+    if (story(.3)) { const t = pickOne(MUL_STORY); return { answer: ans, unit: t.unit, text: t.make(a, b), summary: `${a} · ${b} = ${ans}` }; }
+    return { answer: ans, unit: "", lines: [`${a} · ${b} = ☐`], summary: `${a} · ${b} = ${ans}` };
+  }
+  function makeDiv(diff) {
+    const { a, b } = mulPair(diff), c = a * b;
+    if (story(.3)) { const t = pickOne(DIV_STORY); return { answer: a, unit: t.unit, text: t.make(c, b), summary: `${c} : ${b} = ${a}` }; }
+    return { answer: a, unit: "", lines: [`${c} : ${b} = ☐`], summary: `${c} : ${b} = ${a}` };
+  }
+  function makeAdd(diff) {
+    const { nums, sum } = addNums(diff);
+    const t = story(.3) ? pickOne(ADD_STORY) : null;
+    return { answer: sum, unit: t ? t.unit : "", text: t ? t.make(nums) : "", column: { nums, op: "+" },
+      hint: "Rechnet schriftlich untereinander. Denkt an die Überträge!", summary: nums.join(" + ") + " = " + sum };
+  }
+  function makeSub(diff) {
+    const { a, b, diff: d } = subNums(diff);
+    const t = story(.3) ? pickOne(SUB_STORY) : null;
+    return { answer: d, unit: t ? t.unit : "", text: t ? t.make(a, b) : "", column: { nums: [a, b], op: "−" },
+      hint: "Rechnet schriftlich untereinander. Denkt an die Überträge!", summary: `${a} − ${b} = ${d}` };
+  }
+  function makeTausch(diff) {
+    const mul = diff === 1 ? Math.random() < .7 : Math.random() < .5;
+    let a, b, op, res;
+    if (mul) { ({ a, b } = mulPair(diff)); if (a === b) b = b === 10 ? 9 : b + 1; op = "·"; res = a * b; }
+    else { a = diff === 1 ? R(12, 60) : R(120, 560); b = diff === 1 ? R(11, 39) : R(105, 430); op = "+"; res = a + b; }
+    if (Math.random() < .5) {
+      return { answer: res, unit: "", lines: [`${a} ${op} ${b} = ${res}`, `${b} ${op} ${a} = ☐`],
+        lead: "Hier hilft die Tauschaufgabe!", hint: "Bei der Tauschaufgabe werden die Zahlen getauscht. Was passiert mit dem Ergebnis?",
+        summary: `${a} ${op} ${b} = ${b} ${op} ${a} = ${res}` };
+    }
+    return { answer: a, unit: "", lines: [`${a} ${op} ${b} = ${b} ${op} ☐`],
+      lead: "Welche Zahl fehlt in der Tauschaufgabe?", hint: "Beide Seiten müssen gleich viel ergeben.",
+      summary: `${a} ${op} ${b} = ${b} ${op} ${a}` };
+  }
+  function makeUmkehr(diff) {
+    const forms = diff === 1 ? ["mul", "div", "add", "sub"] : ["mul", "div", "add", "sub", "add", "sub"];
+    const f = pickOne(forms);
+    if (f === "mul") { const { a, b } = mulPair(diff), c = a * b; return { answer: a, unit: "", lines: [`☐ · ${b} = ${c}`], reverse: `${c} : ${b} = ?`, summary: `${a} · ${b} = ${c}, denn ${c} : ${b} = ${a}` }; }
+    if (f === "div") { const { a, b } = mulPair(diff), c = a * b; return { answer: c, unit: "", lines: [`☐ : ${b} = ${a}`], reverse: `${a} · ${b} = ?`, summary: `${c} : ${b} = ${a}, denn ${a} · ${b} = ${c}` }; }
+    if (f === "add") {
+      let x, b; if (diff === 1) { x = R(12, 58); b = R(11, 40); } else { ({ nums: [x, b] } = addNums(diff === 3 ? 2 : diff)); }
+      const c = x + b;
+      return { answer: x, unit: "", lines: [`☐ + ${b} = ${c}`], reverse: `${c} − ${b} = ?`, summary: `${x} + ${b} = ${c}, denn ${c} − ${b} = ${x}` };
+    }
+    let x, b; if (diff === 1) { b = R(11, 40); x = R(b + 10, 99); } else { const s = subNums(diff === 3 ? 2 : diff); x = s.a; b = s.b; }
+    const c = x - b;
+    return { answer: x, unit: "", lines: [`☐ − ${b} = ${c}`], reverse: `${c} + ${b} = ?`, summary: `${x} − ${b} = ${c}, denn ${c} + ${b} = ${x}` };
+  }
+  const MAKERS = { mul: makeMul, div: makeDiv, add: makeAdd, sub: makeSub, tausch: makeTausch, umkehr: makeUmkehr };
+  function makeTask(day) {
+    const kinds = Object.keys(MAKERS).filter(k => state.types[k]);
+    if (!kinds.length) kinds.push("mul", "add", "sub");
+    const kind = pickOne(kinds);
+    const tk = MAKERS[kind](state.difficulty);
+    tk.mode = "int"; tk.day = day; tk.kind = kind;
+    if (kind === "umkehr") { tk.lead = "Welche Zahl gehört in das Kästchen?"; tk.hint = "Tipp: Die Umkehraufgabe hilft."; }
+    return tk;
+  }
+
+  /* ---------- Answer input ---------- */
+  let slots = { w: "", n: "", d: "", i: "" }, active = "n";
+  const ORDER = ["w", "n", "d"];
+  function buildPad() {
+    const pad = $("pad");
+    pad.textContent = "";
+    const last = task && task.mode === "int" ? "C" : "→";
+    ["7","8","9","4","5","6","1","2","3","⌫","0",last].forEach(k => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.k = k;
+      b.textContent = k === "→" ? "weiter" : k;
+      if (k === "⌫") { b.className = "fn"; b.setAttribute("aria-label", "Letzte Ziffer löschen"); }
+      if (k === "C") { b.className = "fn"; b.setAttribute("aria-label", "Alles löschen"); }
+      if (k === "→") { b.className = "fn"; b.setAttribute("aria-label", "Ins nächste Kästchen"); }
+      pad.append(b);
+    });
+  }
+  $("pad").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    press(b.dataset.k);
+  });
+  $("answerBox").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-slot]"); if (!b || !task || solvedDay) return;
+    active = b.dataset.slot; showTyped();
+  });
+  function resetInput() {
+    slots = { w: "", n: "", d: "", i: "" };
+    active = task && task.mode === "int" ? "i" : "n";
+    buildPad(); showTyped();
+  }
+  function move(dir) {
+    if (!task || task.mode === "int") return;
+    active = ORDER[(ORDER.indexOf(active) + dir + 3) % 3];
+    showTyped();
+  }
+  function press(k) {
+    if (!task || solvedDay) return;
+    if (k === "⌫") {
+      if (!slots[active] && task.mode === "frac" && active !== "w") active = ORDER[ORDER.indexOf(active) - 1];
+      else slots[active] = slots[active].slice(0, -1);
+    } else if (k === "C") slots[active] = "";
+    else if (k === "→") { move(1); return; }
+    else if (/^\d$/.test(k) && slots[active].length < (active === "i" ? 6 : 4)) slots[active] = (slots[active] === "0" ? "" : slots[active]) + k;
+    showTyped();
+  }
+  function showTyped() {
+    const frac = !!task && task.mode === "frac";
+    $("fracBox").hidden = !frac;
+    $("intSlot").hidden = frac;
+    ORDER.forEach(k => {
+      const el = $("slot-" + k);
+      el.textContent = slots[k];
+      el.classList.toggle("active", frac && active === k);
+    });
+    $("intSlot").textContent = slots.i || "?";
+    document.querySelectorAll("#taskText .cc.res").forEach(c => { const k = +c.dataset.col, v = slots.i; c.textContent = k < v.length ? v[v.length - 1 - k] : ""; });
+    $("intSlot").classList.toggle("empty", !slots.i);
+    $("unit").textContent = (task && task.unit) || "";
+    $("answerBox").classList.remove("wrong", "right");
+    if ($("feedback").classList.contains("bad")) { $("feedback").textContent = ""; $("feedback").className = "feedback"; }
+  }
+
+  /* ---------- Task overlay ---------- */
+  function renderTaskText() {
+    const box = $("taskText");
+    box.textContent = "";
+    if (task.text) { const p = document.createElement("p"); p.className = "story"; p.textContent = task.text; box.append(p); }
+    if (task.lines) task.lines.forEach(l => { const p = document.createElement("p"); p.className = "formula"; p.textContent = l; box.append(p); });
+    if (task.column) {
+      const nums = task.column.nums.map(String), res = String(task.answer);
+      const W = Math.max(res.length, ...nums.map(n => n.length)) + 1;
+      const g = document.createElement("div");
+      g.className = "column"; g.style.setProperty("--w", W);
+      g.setAttribute("aria-label", task.summary.replace(/ = .*/, ""));
+      nums.forEach((n, r) => {
+        for (let c = 0; c < W; c++) {
+          const cell = document.createElement("span"); cell.className = "cc";
+          const di = c - (W - n.length);
+          if (c === 0 && r === nums.length - 1) { cell.textContent = task.column.op; cell.classList.add("op"); }
+          else if (di >= 0) cell.textContent = n[di];
+          g.append(cell);
+        }
+      });
+      for (let c = 0; c < W; c++) { const cell = document.createElement("span"); cell.className = "cc res"; cell.dataset.col = W - 1 - c; g.append(cell); }
+      box.append(g);
+    }
+    $("taskHint").textContent = task.hint || (task.column ? "" : "Tippt das Ergebnis ein.");
+  }
+  function setDoorVisual(day, opened) {
+    const big = $("bigDoor");
+    big.className = "big-door" + (day === 24 ? " d24" : "") + (opened ? " opened" : "");
+    const idx = DOOR_ORDER.indexOf(day);
+    $("bigLeaf").style.setProperty("--c", day === 24 ? "var(--gold)" : ["var(--pine)","var(--berry)","var(--spruce)"][idx % 3]);
+    $("bigNum").textContent = day;
+    $("bigLeaf").querySelectorAll(".deco").forEach(d => d.remove());
+    $("bigLeaf").prepend(...decoNodes(day, idx));
+    $("bigInside").textContent = PICS[day - 1];
+  }
+  function showOverlay(id) {
+    lastFocus = document.activeElement;
+    $(id).hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function hideOverlay(id) {
+    $(id).hidden = true;
+    if ($("taskOverlay").hidden && $("settingsOverlay").hidden) document.body.style.overflow = "";
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function openTask(day) {
+    task = makeTask(day);
+    solvedDay = null;
+    setDoorVisual(day, false);
+    $("taskEyebrow").textContent = "Türchen " + day;
+    $("taskTitle").textContent = current + " hat Türchen " + day + " gewählt";
+    $("taskLead").textContent = (task.lead ? task.lead + " " : "") + "Rechnet alle zusammen. Dann tippt " + current + " die Lösung ein.";
+    $("taskPart").hidden = false;
+    $("rewardPart").hidden = true;
+    $("feedback").textContent = ""; $("feedback").className = "feedback";
+    $("newTaskBtn").hidden = false;
+    renderTaskText(); resetInput();
+    showOverlay("taskOverlay");
+    $("checkBtn").focus();
+  }
+  function showOpened(day) {
+    const o = state.opened[day];
+    task = null; solvedDay = day;
+    setDoorVisual(day, true);
+    $("taskEyebrow").textContent = "Türchen " + day;
+    $("taskTitle").textContent = "Geöffnet von " + (o.name || "einem Kind");
+    $("taskPart").hidden = true;
+    $("rewardPart").hidden = false;
+    $("rightMsg").textContent = "";
+    if (o.story) { $("recapStory").textContent = o.story; $("recapStory").hidden = false; } else $("recapStory").hidden = true;
+    if (o.summary) $("recapSol").textContent = "Lösung: " + o.summary + (o.unit ? " " + o.unit : "");
+    else $("recapSol").textContent = o.task ? "Aufgabe: " + String(o.task).replace(" = ?", "") + " = " + o.answer : "";
+    $("rewardWho").textContent = (o.name || "Das Kind") + " hat bekommen:";
+    $("rewardWhat").textContent = o.reward || rewardFor(day);
+    showOverlay("taskOverlay");
+    $("doneBtn").focus();
+  }
+  const wrongMsg = () => pickOne(["Leider nicht. Rechnet noch einmal nach!", "Fast! Prüft eure Rechnung noch einmal.", "Das stimmt noch nicht. Versucht es nochmal!"]);
+  function check() {
+    if (!task || solvedDay) return;
+    const fb = $("feedback");
+    const bad = (msg, shake) => {
+      fb.className = "feedback bad"; fb.textContent = msg;
+      if (shake) { const a = $("answerBox"); a.classList.remove("wrong"); void a.offsetWidth; a.classList.add("wrong"); }
+    };
+    if (task.mode === "int") {
+      if (!slots.i) return bad("Erst die Lösung eintippen.", false);
+      if (+slots.i === task.answer) return solve();
+      if (task.reverse) $("taskHint").textContent = "Tipp: Rechnet die Umkehraufgabe: " + task.reverse;
+      return bad(wrongMsg(), true);
+    }
+    if (!slots.n && !slots.d) return slots.w ? bad(wrongMsg(), true) : bad("Erst die Lösung eintippen.", false);
+    if (!slots.n || !slots.d) return bad("Bitte Zähler und Nenner eintippen.", false);
+    const w = slots.w ? +slots.w : 0, n = +slots.n, d = +slots.d;
+    if (d === 0) return bad("Der Nenner darf nicht 0 sein.", false);
+    if ((w * d + n) * task.answer.d !== task.answer.n * d) return bad(wrongMsg(), true);
+    if (gcd(n, d) !== 1) return bad("Der Wert stimmt! Aber kürzt den Bruch noch vollständig.", false);
+    if (w && n >= d) return bad("Der Wert stimmt! Bei einer gemischten Zahl muss der Bruch aber kleiner als 1 sein.", false);
+    solve();
+  }
+  function solve() {
+    const day = task.day;
+    solvedDay = day;
+    $("answerBox").classList.add("right");
+    const reward = rewardFor(day);
+    state.opened[day] = { name: current, picture: PICS[day - 1], reward, story: task.text || (task.lines ? task.lines.join("   ") : ""), summary: task.summary, unit: task.unit || "", at: Date.now() };
+    state.turns.push(current);
+    save();
+    $("bigDoor").classList.add("opened");
+    $("newTaskBtn").hidden = true;
+    setTimeout(() => {
+      $("taskPart").hidden = true;
+      $("rewardPart").hidden = false;
+      $("rightMsg").textContent = "Richtig gerechnet!";
+      $("recapStory").hidden = true;
+      renderSegs($("recapSol"), [task.summary + (task.unit ? " " + task.unit : "")]);
+      $("rewardWho").textContent = current + " bekommt:";
+      $("rewardWhat").textContent = reward;
+      $("doneBtn").focus();
+      confetti();
+    }, reduce ? 0 : 650);
+  }
+  function resetDraw() {
+    current = null;
+    $("who").className = "who idle";
+    $("who").textContent = "Wer ist heute Weihnachtswichtel?";
+    $("drawHint").textContent = "Das gezogene Kind sucht sich danach ein Türchen aus.";
+    $("drawBtn").textContent = "🎲 Kind ziehen";
+  }
+  function closeTask() {
+    hideOverlay("taskOverlay");
+    if (solvedDay && task) { resetDraw(); render(); }
+    task = null; solvedDay = null;
+    stopConfetti();
+  }
+  $("checkBtn").addEventListener("click", check);
+  $("newTaskBtn").addEventListener("click", () => { if (!task) return; task = makeTask(task.day); renderTaskText(); resetInput(); });
+  $("doneBtn").addEventListener("click", closeTask);
+  $("taskClose").addEventListener("click", closeTask);
+
+  document.addEventListener("keydown", (e) => {
+    if (!$("taskOverlay").hidden) {
+      if (e.key === "Escape") { closeTask(); return; }
+      if (task && !solvedDay) {
+        if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); }
+        else if (e.key === "Backspace") { press("⌫"); e.preventDefault(); }
+        else if (e.key === "/" ) { if (task.mode === "frac") { active = "d"; showTyped(); } e.preventDefault(); }
+        else if (e.key === "ArrowRight" || e.key === " ") { move(1); e.preventDefault(); }
+        else if (e.key === "ArrowLeft") { move(-1); e.preventDefault(); }
+        else if (e.key === "Enter" && !(e.target && e.target.tagName === "BUTTON")) { check(); e.preventDefault(); }
+      }
+    } else if (!$("settingsOverlay").hidden && e.key === "Escape") {
+      hideOverlay("settingsOverlay");
+    }
+  });
+
+  /* ---------- Settings ---------- */
+  const TYPE_IDS = { mul: "tMul", div: "tDiv", add: "tAdd", sub: "tSub", tausch: "tTausch", umkehr: "tUmkehr" };
+  let resetArmed = false, resetTimer = null;
+  function openSettings() {
+    $("fClass").value = state.className || "";
+    $("fLevel").value = String(state.difficulty);
+    $("fNames").value = state.names.join("\n");
+    $("fRewards").value = state.rewards.join("\n");
+    $("fOnce").checked = !!state.onceEach;
+    Object.entries(TYPE_IDS).forEach(([k, id]) => { $(id).checked = !!state.types[k]; });
+    disarmReset();
+    showOverlay("settingsOverlay");
+    $("fNames").focus();
+  }
+  function disarmReset() {
+    resetArmed = false; clearTimeout(resetTimer);
+    $("resetBtn").classList.remove("armed");
+    $("resetBtn").textContent = "Kalender zurücksetzen";
+  }
+  $("openSettings").addEventListener("click", openSettings);
+  $("settingsClose").addEventListener("click", () => hideOverlay("settingsOverlay"));
+  $("settingsCancel").addEventListener("click", () => hideOverlay("settingsOverlay"));
+  $("resetBtn").addEventListener("click", () => {
+    if (!resetArmed) {
+      resetArmed = true;
+      $("resetBtn").classList.add("armed");
+      $("resetBtn").textContent = "Wirklich alles zurücksetzen?";
+      resetTimer = setTimeout(disarmReset, 5000);
+      return;
+    }
+    disarmReset();
+    state.opened = {}; state.turns = [];
+    resetDraw();
+    save(); render();
+    hideOverlay("settingsOverlay");
+    toast("Alle Türchen sind wieder geschlossen.");
+  });
+  $("settingsForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const names = [...new Set($("fNames").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean))].slice(0, 60);
+    const rewards = $("fRewards").value.split(/\r?\n/).map(s => s.trim()).filter(Boolean).slice(0, 24);
+    const types = {};
+    Object.entries(TYPE_IDS).forEach(([k, id]) => { types[k] = $(id).checked; });
+    if (!Object.values(types).some(Boolean)) { toast("Bitte mindestens eine Aufgabenart auswählen."); return; }
+    state.names = names;
+    state.rewards = rewards.length ? rewards : clone(DEFAULT_STATE.rewards);
+    state.className = $("fClass").value.trim() || "Unsere Klasse";
+    state.difficulty = +$("fLevel").value;
+    state.types = types;
+    state.onceEach = $("fOnce").checked;
+    if (current && !names.includes(current)) resetDraw();
+    save(); render();
+    hideOverlay("settingsOverlay");
+    toast("Einstellungen gespeichert.");
+  });
+
+  /* ---------- Toast ---------- */
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 3200);
+  }
+
+  /* ---------- Confetti (stars and flakes) ---------- */
+  let confRAF = null;
+  function confetti() {
+    if (reduce) return;
+    const cv = $("confetti"), ctx = cv.getContext("2d");
+    const r = cv.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = r.width * dpr; cv.height = r.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const cols = ["#e8b64a", "#f3d58f", "#9d3443", "#235b4b", "#2e4d7c"];
+    const parts = Array.from({ length: 90 }, () => ({
+      x: r.width * (0.2 + Math.random() * 0.6), y: r.height * 0.35,
+      vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 9 - 3,
+      s: 5 + Math.random() * 7, rot: Math.random() * 6, vr: (Math.random() - .5) * .3,
+      c: pickOne(cols), star: Math.random() < .5
+    }));
+    const start = performance.now();
+    const step = (now) => {
+      ctx.clearRect(0, 0, r.width, r.height);
+      parts.forEach(p => {
+        p.vy += 0.25; p.x += p.vx; p.y += p.vy; p.rot += p.vr; p.vx *= 0.99;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c;
+        if (p.star) {
+          ctx.beginPath();
+          for (let i = 0; i < 10; i++) { const rad = i % 2 ? p.s * .45 : p.s; const an = i * Math.PI / 5; ctx.lineTo(Math.cos(an) * rad, Math.sin(an) * rad); }
+          ctx.closePath(); ctx.fill();
+        } else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      });
+      if (now - start < 2600) confRAF = requestAnimationFrame(step); else ctx.clearRect(0, 0, r.width, r.height);
+    };
+    cancelAnimationFrame(confRAF);
+    confRAF = requestAnimationFrame(step);
+  }
+  function stopConfetti() {
+    cancelAnimationFrame(confRAF);
+    const cv = $("confetti"); const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
+  }
+
+  /* ---------- Snowfall ---------- */
+  (function snow() {
+    const cv = $("snow"), ctx = cv.getContext("2d");
+    let W = 0, H = 0, flakes = [];
+    function size() {
+      const dpr = window.devicePixelRatio || 1;
+      W = window.innerWidth; H = window.innerHeight;
+      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.round(Math.min(110, W * H / 14000));
+      flakes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.4, v: .3 + Math.random() * .8, d: Math.random() * 6 }));
+    }
+    function paint() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = "rgba(244,240,230,.7)";
+      flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); });
+    }
+    function tick(t) {
+      flakes.forEach(f => {
+        f.y += f.v; f.x += Math.sin(t / 1600 + f.d) * .35;
+        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
+      });
+      paint();
+      requestAnimationFrame(tick);
+    }
+    size(); window.addEventListener("resize", size);
+    if (reduce) paint(); else requestAnimationFrame(tick);
+  })();
+
+  render();
+  load();
+})();
+</script>
+
+</body>
+</html>
