@@ -9,11 +9,11 @@ Digitaler Adventskalender für die 3. Klasse.
 
 ## Aufgabenarten (in den Einstellungen wählbar)
 
-- Kleines Einmaleins (7 · 8) und Geteilt-Aufgaben (56 : 8)
-- Schriftliches Addieren und Subtrahieren, untereinander auf Karopapier dargestellt, mit Überträgen
-- Tauschaufgaben (4 · 9 = 9 · ☐ oder 539 + 159 = 698, also 159 + 539 = ☐)
-- Umkehraufgaben (☐ + 347 = 812). Nach einem falschen Versuch erscheint die passende Umkehraufgabe als Tipp.
-- Manche Aufgaben kommen als kurze weihnachtliche Textaufgabe.
+Alle Aufgaben sind kurze, lustige Weihnachts-Textaufgaben mit Wichteln, Rentieren, Schneemännern, Plätzchen und Geschenken. Zu jeder Aufgabe gibt es ein passendes Bild.
+
+- Kleines Einmaleins (Mal-Aufgaben)
+- Geteilt-Aufgaben (standardmäßig ausgeschaltet)
+- Plus- und Minus-Aufgaben im Kopf bis 100, kein schriftliches Rechnen
 - Drei Schwierigkeitsstufen: leicht, mittel, schwer
 
 ## Benutzung

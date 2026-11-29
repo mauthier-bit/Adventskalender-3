@@ -43,6 +43,7 @@ body {
   line-height: 1.5;
 }
 #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+#snowFront { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
 .wrap {
   position: relative; z-index: 1;
   max-width: 1120px; margin: 0 auto;
@@ -242,6 +243,10 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
 .cc { height: 1.15em; line-height: 1.15em; text-align: center; font-variant-numeric: tabular-nums; }
 .cc.op { color: var(--berry); }
 .cc.res { border-top: 4px solid var(--ink); color: var(--pine); }
+.left-col { display: grid; gap: 16px; align-content: start; min-width: 0; }
+.task-pic { margin: 0 auto; width: 100%; max-width: 300px; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 0 2px #d6cdb6, 0 4px 0 rgba(0,0,0,.08); background: #dbe8f5; }
+.task-pic svg { display: block; width: 100%; height: auto; }
+@media (max-width: 760px) { .left-col { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: center; } }
 .feedback { font-weight: 800; font-size: 1.15rem; min-height: 1.6em; margin: 10px 0 0; }
 .feedback.bad { color: var(--bad); }
 .feedback.good { color: var(--good); }
@@ -325,6 +330,7 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
 </style>
 
 <canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="snowFront" aria-hidden="true"></canvas>
 
 <div class="wrap">
   <header class="top">
@@ -362,11 +368,14 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     <canvas id="confetti" aria-hidden="true"></canvas>
     <button class="close-x" type="button" id="taskClose" aria-label="Schließen">×</button>
     <div class="task-grid">
+      <div class="left-col">
       <div class="big-door-frame">
         <div class="big-door" id="bigDoor">
           <div class="inside" id="bigInside"></div>
           <div class="leaf" id="bigLeaf"><span class="n" id="bigNum">7</span><span class="knob"></span></div>
         </div>
+      </div>
+      <figure class="task-pic" id="taskPic" hidden></figure>
       </div>
       <div id="taskSide">
         <div class="eyebrow" id="taskEyebrow">Türchen 7</div>
@@ -430,9 +439,9 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
         <div class="field">
           <label for="fLevel">Schwierigkeit</label>
           <select id="fLevel">
-            <option value="1">Leicht · Einmaleins mit 2, 3, 4, 5, 10 und ein Übertrag</option>
-            <option value="2">Mittel · alle Einmaleinsreihen und beliebige Überträge</option>
-            <option value="3">Schwer · Kernaufgaben mit 6, 7, 8, 9 und mehrere Überträge</option>
+            <option value="1">Leicht · Einmaleins mit 2, 3, 4, 5, 10 · Plus/Minus ohne Zehnerübergang</option>
+            <option value="2">Mittel · alle Einmaleinsreihen · Plus/Minus einstellig mit Zehnerübergang</option>
+            <option value="3">Schwer · Kernaufgaben mit 6, 7, 8, 9 · Plus/Minus zweistellig mit Zehnerübergang</option>
           </select>
         </div>
       </div>
@@ -453,14 +462,12 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
         </div>
       </div>
       <fieldset class="types">
-        <legend>Aufgabenarten <small>(Zahlenraum bis 1000)</small></legend>
+        <legend>Aufgabenarten <small>(alle als weihnachtliche Textaufgabe mit Bild, Zahlenraum bis 100)</small></legend>
         <div class="checks">
-          <label class="check" for="tMul"><input type="checkbox" id="tMul"><span>Kleines Einmaleins <small>(7 · 8)</small></span></label>
-          <label class="check" for="tDiv"><input type="checkbox" id="tDiv"><span>Geteilt-Aufgaben <small>(56 : 8)</small></span></label>
-          <label class="check" for="tAdd"><input type="checkbox" id="tAdd"><span>Schriftlich addieren <small>(untereinander, mit Übertrag)</small></span></label>
-          <label class="check" for="tSub"><input type="checkbox" id="tSub"><span>Schriftlich subtrahieren <small>(untereinander, mit Übertrag)</small></span></label>
-          <label class="check" for="tTausch"><input type="checkbox" id="tTausch"><span>Tauschaufgaben <small>(4 · 9 = 9 · ☐)</small></span></label>
-          <label class="check" for="tUmkehr"><input type="checkbox" id="tUmkehr"><span>Umkehraufgaben <small>(☐ + 347 = 812)</small></span></label>
+          <label class="check" for="tMul"><input type="checkbox" id="tMul"><span>Kleines Einmaleins <small>(Mal-Aufgaben)</small></span></label>
+          <label class="check" for="tDiv"><input type="checkbox" id="tDiv"><span>Geteilt-Aufgaben <small>(Umkehrung des Einmaleins)</small></span></label>
+          <label class="check" for="tAdd"><input type="checkbox" id="tAdd"><span>Plus-Aufgaben <small>(im Kopf, bis 100)</small></span></label>
+          <label class="check" for="tSub"><input type="checkbox" id="tSub"><span>Minus-Aufgaben <small>(im Kopf, bis 100)</small></span></label>
         </div>
       </fieldset>
       <div class="danger">
@@ -480,14 +487,14 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
 <script>
 (() => {
   "use strict";
-  const KEY = "adventsrechnen-klasse3-v1";
+  const KEY = "adventsrechnen-klasse3-v2";
   const DEFAULT_STATE = {
     version: 1, updated: 0, exampleNames: false,
     className: "Klasse 3",
     names: [],
     rewards: ["Eine Überraschung aus dem Adventssäckchen"],
     difficulty: 2, onceEach: true,
-    types: { mul: true, div: true, add: true, sub: true, tausch: true, umkehr: true },
+    types: { mul: true, div: false, add: true, sub: true },
     opened: {},   // day -> {name, picture, reward, task, answer, at}
     turns: []     // names in the order they opened a door
   };
@@ -515,6 +522,7 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     if (!Array.isArray(out.turns)) out.turns = [];
     out.difficulty = [1,2,3].includes(+out.difficulty) ? +out.difficulty : 2;
     out.types = Object.assign(clone(DEFAULT_STATE.types), (out.types && typeof out.types === "object") ? out.types : {});
+    Object.keys(out.types).forEach(k => { if (!(k in DEFAULT_STATE.types)) delete out.types[k]; });
     delete out.level;
     return out;
   }
@@ -723,132 +731,143 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     (segs || []).forEach(s => el.append(document.createTextNode(String(s))));
   }
 
-  /* ---------- Task generator (Klasse 3) ---------- */
+  /* ---------- Pictures (drawn with the bottom centre at 0,0) ---------- */
+  function starPath(cx, cy, r) {
+    let d = "";
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 ? r * 0.48 : r, an = -Math.PI / 2 + i * Math.PI / 5;
+      d += (i ? "L" : "M") + (cx + Math.cos(an) * rad).toFixed(1) + " " + (cy + Math.sin(an) * rad).toFixed(1);
+    }
+    return d + "Z";
+  }
+  const C = {
+    wichtel: (hat = "#d23b4a", coat = "#2f7a4f") =>
+      `<ellipse cx="-11" cy="-2" rx="9" ry="4.5" fill="#4a3324"/><ellipse cx="11" cy="-2" rx="9" ry="4.5" fill="#4a3324"/>` +
+      `<path d="M-24 -3 L-17 -42 L17 -42 L24 -3 Z" fill="${coat}"/><rect x="-23" y="-16" width="46" height="5" fill="#3a2a1a" opacity=".5"/><rect x="-4" y="-17" width="8" height="7" rx="1.5" fill="#e8b64a"/>` +
+      `<path d="M-21 -44 Q-24 -14 0 -9 Q24 -14 21 -44 Z" fill="#f4f0e6"/><circle cx="0" cy="-44" r="8.5" fill="#f2a98a"/><circle cx="-3" cy="-47" r="2.4" fill="#fff" opacity=".6"/>` +
+      `<path d="M-27 -47 Q0 -39 27 -47 L8 -106 Q4 -116 16 -122 Q-4 -122 -7 -106 Z" fill="${hat}"/>` +
+      `<path d="M-27 -47 Q0 -39 27 -47" stroke="#f4f0e6" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="17" cy="-122" r="6.5" fill="#f4f0e6"/>`,
+    rentier: () =>
+      `<rect x="-24" y="-28" width="7" height="28" rx="3" fill="#7a5233"/><rect x="-12" y="-28" width="7" height="28" rx="3" fill="#7a5233"/><rect x="10" y="-28" width="7" height="28" rx="3" fill="#7a5233"/><rect x="21" y="-28" width="7" height="28" rx="3" fill="#7a5233"/>` +
+      `<ellipse cx="-31" cy="-46" rx="7" ry="4.5" fill="#f4f0e6"/><ellipse cx="0" cy="-38" rx="33" ry="17" fill="#a06d45"/><ellipse cx="2" cy="-31" rx="21" ry="7" fill="#d9b48a"/>` +
+      `<path d="M16 -46 L30 -76 L44 -70 L32 -40 Z" fill="#a06d45"/>` +
+      `<path d="M36 -86 C35 -98 29 -102 25 -113 M31 -100 L20 -102 M45 -86 C47 -98 53 -102 57 -113 M51 -100 L62 -103" stroke="#6b4a2b" stroke-width="4.5" fill="none" stroke-linecap="round"/>` +
+      `<ellipse cx="29" cy="-84" rx="8" ry="3.6" fill="#8a5a36" transform="rotate(-25 29 -84)"/><ellipse cx="41" cy="-77" rx="14" ry="11" fill="#a06d45"/><ellipse cx="53" cy="-72" rx="8" ry="6.5" fill="#b98258"/>` +
+      `<circle cx="60" cy="-73" r="5.5" fill="#e0333f"/><circle cx="58.5" cy="-75" r="1.6" fill="#fff" opacity=".8"/><circle cx="43" cy="-81" r="2.4" fill="#1d2433"/>` +
+      `<path d="M22 -52 Q31 -46 38 -56" stroke="#d23b4a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="30" cy="-46" r="4" fill="#e8b64a"/>`,
+    schneemann: () =>
+      `<circle cx="0" cy="-26" r="26" fill="#ffffff" stroke="#c9d6e6" stroke-width="2"/><circle cx="0" cy="-66" r="19" fill="#ffffff" stroke="#c9d6e6" stroke-width="2"/>` +
+      `<path d="M-17 -68 L-40 -86 M-31 -79 L-37 -72 M17 -68 L40 -86 M31 -79 L37 -92" stroke="#6b4a2b" stroke-width="3" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="-99" r="14" fill="#ffffff" stroke="#c9d6e6" stroke-width="2"/>` +
+      `<path d="M-15 -86 Q0 -80 15 -86 L15 -80 Q0 -74 -15 -80 Z" fill="#d23b4a"/><rect x="6" y="-82" width="7" height="20" rx="2" fill="#d23b4a"/>` +
+      `<rect x="-12" y="-129" width="24" height="18" rx="2" fill="#1d2433"/><rect x="-18" y="-113" width="36" height="5" rx="2" fill="#1d2433"/><rect x="-12" y="-118" width="24" height="4" fill="#d23b4a"/>` +
+      `<circle cx="-5" cy="-102" r="2.2" fill="#1d2433"/><circle cx="5" cy="-102" r="2.2" fill="#1d2433"/><path d="M0 -97 L17 -94 L0 -92 Z" fill="#f08a24"/>` +
+      `<path d="M-6 -91 Q0 -88 6 -91" stroke="#1d2433" stroke-width="1.8" fill="none" stroke-linecap="round"/>` +
+      `<circle cx="0" cy="-68" r="2.6" fill="#1d2433"/><circle cx="0" cy="-58" r="2.6" fill="#1d2433"/><circle cx="0" cy="-36" r="2.8" fill="#1d2433"/><circle cx="0" cy="-22" r="2.8" fill="#1d2433"/>`,
+    kekse: () =>
+      `<ellipse cx="0" cy="-8" rx="46" ry="10" fill="#e8eef6" stroke="#b9c6d8" stroke-width="2"/>` +
+      `<g><circle cx="0" cy="-52" r="9" fill="#b9733a"/><path d="M-7 -44 L-17 -36 L-14 -32 L-6 -38 L-11 -16 L-5 -14 L0 -26 L5 -14 L11 -16 L6 -38 L14 -32 L17 -36 L7 -44 Z" fill="#b9733a"/>` +
+      `<circle cx="-3" cy="-54" r="1.5" fill="#fff"/><circle cx="3" cy="-54" r="1.5" fill="#fff"/><path d="M-3 -49 Q0 -47 3 -49" stroke="#fff" stroke-width="1.4" fill="none"/><circle cx="0" cy="-38" r="1.8" fill="#d23b4a"/><circle cx="0" cy="-31" r="1.8" fill="#2f7a4f"/></g>` +
+      `<path d="${starPath(-26, -20, 15)}" fill="#e3a857" stroke="#b97a35" stroke-width="2" stroke-linejoin="round"/><path d="${starPath(-26, -20, 7)}" fill="#fff7e0"/>` +
+      `<circle cx="26" cy="-19" r="13" fill="#c98a4b"/><circle cx="26" cy="-19" r="9" fill="#f7dbe2"/><circle cx="23" cy="-22" r="1.4" fill="#d23b4a"/><circle cx="29" cy="-18" r="1.4" fill="#2f7a4f"/><circle cx="25" cy="-15" r="1.4" fill="#2e4d7c"/>`,
+    geschenke: () => {
+      const box = (x, y, w, h, c, r) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${c}"/><rect x="${x + w / 2 - 3}" y="${y}" width="6" height="${h}" fill="${r}"/><rect x="${x}" y="${y + 6}" width="${w}" height="5" fill="${r}" opacity=".9"/>` +
+        `<ellipse cx="${x + w / 2 - 7}" cy="${y - 3}" rx="8" ry="5" fill="none" stroke="${r}" stroke-width="3.5" transform="rotate(-20 ${x + w / 2 - 7} ${y - 3})"/><ellipse cx="${x + w / 2 + 7}" cy="${y - 3}" rx="8" ry="5" fill="none" stroke="${r}" stroke-width="3.5" transform="rotate(20 ${x + w / 2 + 7} ${y - 3})"/>`;
+      return box(-44, -42, 46, 42, "#d23b4a", "#e8b64a") + box(8, -34, 36, 34, "#2e4d7c", "#f4f0e6") + box(-28, -76, 34, 30, "#2f7a4f", "#d23b4a");
+    },
+    moehren: () => {
+      const carrot = (x, rot) => `<g transform="translate(${x} 0) rotate(${rot})"><path d="M-6 -40 Q0 -44 6 -40 L1 0 Q0 2 -1 0 Z" fill="#f08a24"/><path d="M-4 -30 L1 -29 M-3 -18 L2 -17" stroke="#c96a12" stroke-width="1.5"/><path d="M0 -41 L-7 -54 M0 -41 L0 -56 M0 -41 L7 -54" stroke="#3a8b5c" stroke-width="3.5" stroke-linecap="round"/></g>`;
+      return carrot(-12, -14) + carrot(0, 0) + carrot(12, 14);
+    },
+    tanne: () =>
+      `<rect x="-5" y="-14" width="10" height="14" fill="#6b4a2b"/><path d="M-34 -12 L0 -52 L34 -12 Z" fill="#235b4b"/><path d="M-28 -38 L0 -74 L28 -38 Z" fill="#2f7a4f"/><path d="M-20 -62 L0 -92 L20 -62 Z" fill="#3a8b5c"/>` +
+      `<path d="M-30 -14 Q0 -6 30 -14 M-24 -40 Q0 -32 24 -40" stroke="#ffffff" stroke-width="3" fill="none" opacity=".8"/><path d="${starPath(0, -94, 8)}" fill="#e8b64a"/>`,
+    sonne: () =>
+      `<g stroke="#f2b632" stroke-width="4" stroke-linecap="round"><path d="M0 -62 V-74 M0 -18 V-6 M-22 -40 H-34 M22 -40 H34 M-16 -56 L-24 -64 M16 -56 L24 -64 M-16 -24 L-24 -16 M16 -24 L24 -16"/></g><circle cx="0" cy="-40" r="16" fill="#f6c945"/><circle cx="-5" cy="-43" r="1.8" fill="#1d2433"/><circle cx="5" cy="-43" r="1.8" fill="#1d2433"/><path d="M-6 -35 Q0 -30 6 -35" stroke="#1d2433" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+  };
+  function scene(items) {
+    let s = '<svg viewBox="0 0 320 170" aria-hidden="true">' +
+      '<rect width="320" height="170" fill="#dbe8f5"/>' +
+      '<g fill="#ffffff"><circle cx="24" cy="22" r="2.5"/><circle cx="70" cy="48" r="2"/><circle cx="118" cy="16" r="2.5"/><circle cx="176" cy="38" r="2"/><circle cx="228" cy="14" r="2.5"/><circle cx="292" cy="40" r="2"/><circle cx="262" cy="70" r="1.8"/><circle cx="40" cy="84" r="1.8"/></g>' +
+      '<path d="M0 146 Q80 132 160 144 T320 140 V170 H0 Z" fill="#ffffff"/>';
+    items.forEach(([k, x, sc, y, ...args]) => {
+      s += `<g transform="translate(${x} ${y || 160}) scale(${(sc || 1) * 1.22})">${C[k](...args)}</g>`;
+    });
+    return s + "</svg>";
+  }
+
+  /* ---------- Task generator (Klasse 3, bis 100) ---------- */
   const ROWS = { 1: [2, 5, 10, 3, 4], 2: [2, 3, 4, 5, 6, 7, 8, 9, 10], 3: [6, 7, 8, 9, 3, 4] };
-  const digits = (n) => String(n).split("").reverse().map(Number);
-  function carries(nums) { // number of columns with a carry when adding
-    let c = 0, n = 0;
-    for (let i = 0; i < 4; i++) {
-      const s = nums.reduce((t, x) => t + (digits(x)[i] || 0), 0) + c;
-      c = Math.floor(s / 10); if (c) n++;
-    }
-    return n;
-  }
-  function borrows(a, b) {
-    let br = 0, n = 0; const A = digits(a), B = digits(b);
-    for (let i = 0; i < A.length; i++) {
-      const d = A[i] - (B[i] || 0) - br;
-      br = d < 0 ? 1 : 0; if (br) n++;
-    }
-    return n;
-  }
+  const WICHTEL = ["Fridolin", "Krümel", "Wanda", "Pünktchen", "Flocke", "Zimtzwerg Zeno", "Pepe"];
+  const RENTIER = ["Rudi", "Blitz", "Komet", "Trixi", "Donner"];
   function mulPair(diff) { return { a: R(2, 10), b: pickOne(ROWS[diff]) }; }
   function addNums(diff) {
-    for (let i = 0; i < 500; i++) {
-      let nums;
-      if (diff === 3 && Math.random() < .4) nums = [R(110, 520), R(105, 380), R(21, 190)];
-      else nums = [R(120, 760), R(104, 640)];
-      const sum = nums.reduce((t, x) => t + x, 0);
-      if (sum > 1000) continue;
-      const c = carries(nums);
-      if (diff === 1 && c !== 1) continue;
-      if (diff === 2 && c < 1) continue;
-      if (diff === 3 && c < 2) continue;
-      return { nums, sum };
+    for (let i = 0; i < 1000; i++) {
+      let a, b;
+      if (diff === 1) { a = R(11, 78); b = R(2, 9) + (Math.random() < .5 ? R(1, 2) * 10 : 0); if (a % 10 + b % 10 >= 10 || a + b > 99) continue; }
+      else if (diff === 2) { a = R(15, 89); b = R(3, 9); if (a % 10 + b < 10 || a + b > 100) continue; }
+      else { a = R(15, 69); b = R(12, 39); if (a % 10 + b % 10 < 10 || a + b > 100) continue; }
+      return { a, b };
     }
-    return { nums: [356, 248], sum: 604 };
+    return { a: 47, b: 8 };
   }
   function subNums(diff) {
-    for (let i = 0; i < 500; i++) {
-      const a = diff === 3 && Math.random() < .35 ? R(3, 9) * 100 + R(0, 9) : R(300, 999);
-      const b = R(102, a - 25);
-      const n = borrows(a, b);
-      if (diff === 1 && n !== 1) continue;
-      if (diff === 2 && n < 1) continue;
-      if (diff === 3 && n < 2) continue;
-      return { a, b, diff: a - b };
+    for (let i = 0; i < 1000; i++) {
+      let a, b;
+      if (diff === 1) { a = R(25, 99); b = R(1, 9) + (Math.random() < .5 ? R(1, 2) * 10 : 0); if (b % 10 > a % 10 || b >= a) continue; }
+      else if (diff === 2) { a = R(21, 95); b = R(3, 9); if (a % 10 >= b) continue; }
+      else { a = R(41, 99); b = R(12, 39); if (a % 10 >= b % 10 || b >= a) continue; }
+      return { a, b };
     }
-    return { a: 723, b: 458, diff: 265 };
+    return { a: 52, b: 7 };
   }
-  const MUL_STORY = [
-    { unit: "Nüsse", make: (a, b) => `In jedem Nikolausstiefel stecken ${b} Nüsse. Wie viele Nüsse sind in ${a} Stiefeln?` },
-    { unit: "Kugeln", make: (a, b) => `An jedem Zweig hängen ${b} Kugeln. Wie viele Kugeln hängen an ${a} Zweigen?` },
-    { unit: "Rentiere", make: (a, b) => `Jeder Schlitten wird von ${b} Rentieren gezogen. Wie viele Rentiere ziehen ${a} Schlitten?` },
-    { unit: "Plätzchen", make: (a, b) => `Auf jedem Blech liegen ${b} Plätzchen. Wie viele Plätzchen sind auf ${a} Blechen?` }
-  ];
-  const DIV_STORY = [
-    { unit: "Plätzchen", make: (c, b) => `${c} Plätzchen werden gerecht auf ${b} Teller verteilt. Wie viele Plätzchen liegen auf jedem Teller?` },
-    { unit: "Tüten", make: (c, b) => `${c} Strohsterne werden in Tüten mit je ${b} Sternen verpackt. Wie viele Tüten werden voll?` },
-    { unit: "Lebkuchen", make: (c, b) => `Die Wichtel teilen ${c} Lebkuchen gerecht unter ${b} Wichteln auf. Wie viele bekommt jeder Wichtel?` }
-  ];
-  const ADD_STORY = [
-    { unit: "Besucher", make: (n) => `Am Samstag kommen ${n[0]} Besucher auf den Weihnachtsmarkt, am Sonntag ${n[1]}${n[2] ? " und am Montag " + n[2] : ""}. Wie viele Besucher sind es zusammen?` },
-    { unit: "Briefe", make: (n) => `Beim Christkind kommen in der ersten Woche ${n[0]} Wunschzettel an, in der zweiten Woche ${n[1]}${n[2] ? " und in der dritten Woche " + n[2] : ""}. Wie viele Wunschzettel sind es?` }
-  ];
-  const SUB_STORY = [
-    { unit: "Lose", make: (a, b) => `Bei der Weihnachtstombola gibt es ${a} Lose. ${b} Lose sind schon verkauft. Wie viele Lose sind noch übrig?` },
-    { unit: "Lämpchen", make: (a, b) => `Die große Lichterkette hat ${a} Lämpchen. ${b} Lämpchen leuchten nicht mehr. Wie viele leuchten noch?` }
-  ];
-  const story = (s) => Math.random() < s;
-  function makeMul(diff) {
-    const { a, b } = mulPair(diff), ans = a * b;
-    if (story(.3)) { const t = pickOne(MUL_STORY); return { answer: ans, unit: t.unit, text: t.make(a, b), summary: `${a} · ${b} = ${ans}` }; }
-    return { answer: ans, unit: "", lines: [`${a} · ${b} = ☐`], summary: `${a} · ${b} = ${ans}` };
-  }
-  function makeDiv(diff) {
-    const { a, b } = mulPair(diff), c = a * b;
-    if (story(.3)) { const t = pickOne(DIV_STORY); return { answer: a, unit: t.unit, text: t.make(c, b), summary: `${c} : ${b} = ${a}` }; }
-    return { answer: a, unit: "", lines: [`${c} : ${b} = ☐`], summary: `${c} : ${b} = ${a}` };
-  }
-  function makeAdd(diff) {
-    const { nums, sum } = addNums(diff);
-    const t = story(.3) ? pickOne(ADD_STORY) : null;
-    return { answer: sum, unit: t ? t.unit : "", text: t ? t.make(nums) : "", column: { nums, op: "+" },
-      hint: "Rechnet schriftlich untereinander. Denkt an die Überträge!", summary: nums.join(" + ") + " = " + sum };
-  }
-  function makeSub(diff) {
-    const { a, b, diff: d } = subNums(diff);
-    const t = story(.3) ? pickOne(SUB_STORY) : null;
-    return { answer: d, unit: t ? t.unit : "", text: t ? t.make(a, b) : "", column: { nums: [a, b], op: "−" },
-      hint: "Rechnet schriftlich untereinander. Denkt an die Überträge!", summary: `${a} − ${b} = ${d}` };
-  }
-  function makeTausch(diff) {
-    const mul = diff === 1 ? Math.random() < .7 : Math.random() < .5;
-    let a, b, op, res;
-    if (mul) { ({ a, b } = mulPair(diff)); if (a === b) b = b === 10 ? 9 : b + 1; op = "·"; res = a * b; }
-    else { a = diff === 1 ? R(12, 60) : R(120, 560); b = diff === 1 ? R(11, 39) : R(105, 430); op = "+"; res = a + b; }
-    if (Math.random() < .5) {
-      return { answer: res, unit: "", lines: [`${a} ${op} ${b} = ${res}`, `${b} ${op} ${a} = ☐`],
-        lead: "Hier hilft die Tauschaufgabe!", hint: "Bei der Tauschaufgabe werden die Zahlen getauscht. Was passiert mit dem Ergebnis?",
-        summary: `${a} ${op} ${b} = ${b} ${op} ${a} = ${res}` };
-    }
-    return { answer: a, unit: "", lines: [`${a} ${op} ${b} = ${b} ${op} ☐`],
-      lead: "Welche Zahl fehlt in der Tauschaufgabe?", hint: "Beide Seiten müssen gleich viel ergeben.",
-      summary: `${a} ${op} ${b} = ${b} ${op} ${a}` };
-  }
-  function makeUmkehr(diff) {
-    const forms = diff === 1 ? ["mul", "div", "add", "sub"] : ["mul", "div", "add", "sub", "add", "sub"];
-    const f = pickOne(forms);
-    if (f === "mul") { const { a, b } = mulPair(diff), c = a * b; return { answer: a, unit: "", lines: [`☐ · ${b} = ${c}`], reverse: `${c} : ${b} = ?`, summary: `${a} · ${b} = ${c}, denn ${c} : ${b} = ${a}` }; }
-    if (f === "div") { const { a, b } = mulPair(diff), c = a * b; return { answer: c, unit: "", lines: [`☐ : ${b} = ${a}`], reverse: `${a} · ${b} = ?`, summary: `${c} : ${b} = ${a}, denn ${a} · ${b} = ${c}` }; }
-    if (f === "add") {
-      let x, b; if (diff === 1) { x = R(12, 58); b = R(11, 40); } else { ({ nums: [x, b] } = addNums(diff === 3 ? 2 : diff)); }
-      const c = x + b;
-      return { answer: x, unit: "", lines: [`☐ + ${b} = ${c}`], reverse: `${c} − ${b} = ?`, summary: `${x} + ${b} = ${c}, denn ${c} − ${b} = ${x}` };
-    }
-    let x, b; if (diff === 1) { b = R(11, 40); x = R(b + 10, 99); } else { const s = subNums(diff === 3 ? 2 : diff); x = s.a; b = s.b; }
-    const c = x - b;
-    return { answer: x, unit: "", lines: [`☐ − ${b} = ${c}`], reverse: `${c} + ${b} = ?`, summary: `${x} − ${b} = ${c}, denn ${c} + ${b} = ${x}` };
-  }
-  const MAKERS = { mul: makeMul, div: makeDiv, add: makeAdd, sub: makeSub, tausch: makeTausch, umkehr: makeUmkehr };
+  const HATS = ["#d23b4a", "#2e4d7c", "#e8b64a"];
+  const T = {
+    mul: [
+      { unit: "Geschenke", pic: [["rentier", 120, 1.05], ["geschenke", 240, .95]], make: (a, b) => `Jedes Rentier trägt ${b} Geschenke auf dem Rücken. Wie viele Geschenke tragen ${a} Rentiere?` },
+      { unit: "Plätzchen", pic: [["wichtel", 100, 1], ["kekse", 210, 1.15]], make: (a, b, n) => `Wichtel ${n.w} backt für das große Wichtelfest. Auf ein Blech passen ${b} Plätzchen. Wie viele Plätzchen sind auf ${a} Blechen?` },
+      { unit: "Knöpfe", pic: [["schneemann", 110, .95], ["schneemann", 210, .8]], make: (a, b) => `${a} Schneemänner wollen zur Weihnachtsfeier besonders schick aussehen. Jeder braucht ${b} Kohleknöpfe. Wie viele Knöpfe brauchen sie zusammen?` },
+      { unit: "Möhren", pic: [["rentier", 130, 1.05], ["moehren", 245, 1.1]], make: (a, b, n) => `Rentier ${n.r} ist ein kleiner Vielfraß und futtert jeden Morgen ${b} Möhren. Wie viele Möhren sind das in ${a} Tagen?` },
+      { unit: "Geschenke", pic: [["wichtel", 100, 1, 152, "#2e4d7c"], ["geschenke", 220, 1]], make: (a, b, n) => `Wichtel ${n.w} packt in jeder Stunde ${b} Geschenke ein. Wie viele Geschenke schafft er in ${a} Stunden?` }
+    ],
+    div: [
+      { unit: "Plätzchen", pic: [["wichtel", 90, 1, 152, "#e8b64a"], ["kekse", 200, 1.15]], make: (c, b) => `Die Wichtel haben ${c} Plätzchen gebacken und verteilen sie gerecht auf ${b} Teller. Wie viele Plätzchen liegen auf jedem Teller?` },
+      { unit: "Möhren", pic: [["rentier", 100, .9], ["moehren", 220, 1.1]], make: (c, b) => `${c} Möhren werden gerecht an ${b} hungrige Rentiere verteilt. Wie viele Möhren bekommt jedes Rentier?` },
+      { unit: "Geschenke", pic: [["geschenke", 110, 1], ["wichtel", 230, .95]], make: (c, b) => `${c} Geschenke sollen auf ${b} Schlitten verteilt werden, auf jeden gleich viele. Wie viele Geschenke kommen auf einen Schlitten?` },
+      { unit: "Schneemänner", pic: [["tanne", 70, 1], ["schneemann", 180, .95]], make: (c, b) => `Die Kinder haben ${c} Kohlestücke gesammelt. Jeder Schneemann braucht ${b} Stück für Augen und Knöpfe. Für wie viele Schneemänner reicht das?` }
+    ],
+    add: [
+      { unit: "Geschenke", pic: [["wichtel", 70, .9], ["geschenke", 165, .9], ["wichtel", 255, .9, 152, "#2e4d7c", "#d23b4a"]], make: (a, b, n) => `Wichtel ${n.w} hat ${a} Geschenke eingepackt, Wichtel ${n.w2} hat ${b} eingepackt. Wie viele Geschenke sind es zusammen?` },
+      { unit: "Rentiere", pic: [["rentier", 95, .9], ["rentier", 215, .75, 148]], make: (a, b) => `Im Rentierstall stehen ${a} Rentiere. Dann landen noch ${b} Rentiere von ihrem Übungsflug. Wie viele Rentiere sind jetzt im Stall?` },
+      { unit: "Schneemänner", pic: [["tanne", 50, .9], ["schneemann", 140, .9], ["schneemann", 235, .75]], make: (a, b) => `Auf der Schneemannwiese stehen schon ${a} Schneemänner. Die Kinder bauen noch ${b} dazu. Wie viele Schneemänner stehen jetzt auf der Wiese?` },
+      { unit: "Plätzchen", pic: [["wichtel", 100, 1, 152, "#e8b64a"], ["kekse", 215, 1.15]], make: (a, b) => `Oma Wichtel backt ${a} Zimtsterne und ${b} Vanillekipferl. Wie viele Plätzchen sind das zusammen?` }
+    ],
+    sub: [
+      { unit: "Plätzchen", pic: [["kekse", 95, 1.1], ["rentier", 205, 1]], make: (a, b, n) => `Auf dem Blech liegen ${a} Plätzchen. Rentier ${n.r} schleicht in die Küche und mampft ${b} davon. Wie viele Plätzchen sind noch da?` },
+      { unit: "Geschenke", pic: [["rentier", 105, 1], ["geschenke", 235, .9]], make: (a, b) => `Der Weihnachtsmann hat ${a} Geschenke im Sack. In einer wilden Kurve plumpsen ${b} in den Schnee. Wie viele Geschenke sind noch im Sack?` },
+      { unit: "Schneemänner", pic: [["schneemann", 110, .95], ["sonne", 240, 1, 110]], make: (a, b) => `Auf der Wiese stehen ${a} Schneemänner. Dann kommt die Sonne heraus und ${b} Schneemänner schmelzen. Wie viele stehen noch?` },
+      { unit: "Lebkuchen", pic: [["wichtel", 90, 1, 152, "#2e4d7c"], ["kekse", 205, 1.15]], make: (a, b, n) => `Die Wichtel haben ${a} Lebkuchen gebacken. ${b} davon naschen sie heimlich vor dem Fest. Wie viele Lebkuchen bleiben übrig?` }
+    ]
+  };
   function makeTask(day) {
-    const kinds = Object.keys(MAKERS).filter(k => state.types[k]);
+    const kinds = ["mul", "div", "add", "sub"].filter(k => state.types[k]);
     if (!kinds.length) kinds.push("mul", "add", "sub");
-    const kind = pickOne(kinds);
-    const tk = MAKERS[kind](state.difficulty);
-    tk.mode = "int"; tk.day = day; tk.kind = kind;
-    if (kind === "umkehr") { tk.lead = "Welche Zahl gehört in das Kästchen?"; tk.hint = "Tipp: Die Umkehraufgabe hilft."; }
-    return tk;
+    const kind = pickOne(kinds), diff = state.difficulty;
+    const tpl = pickOne(T[kind]);
+    const w = pickOne(WICHTEL);
+    const names = { w, w2: pickOne(WICHTEL.filter(x => x !== w)), r: pickOne(RENTIER) };
+    let text, answer, summary;
+    if (kind === "mul") { const { a, b } = mulPair(diff); answer = a * b; text = tpl.make(a, b, names); summary = `${a} · ${b} = ${answer}`; }
+    else if (kind === "div") { const { a, b } = mulPair(diff); const c = a * b; answer = a; text = tpl.make(c, b, names); summary = `${c} : ${b} = ${a}`; }
+    else if (kind === "add") { const { a, b } = addNums(diff); answer = a + b; text = tpl.make(a, b, names); summary = `${a} + ${b} = ${answer}`; }
+    else { const { a, b } = subNums(diff); answer = a - b; text = tpl.make(a, b, names); summary = `${a} − ${b} = ${answer}`; }
+    return { mode: "int", day, kind, text, answer, summary, unit: tpl.unit, pic: tpl.pic };
+  }
+  function showPic(pic) {
+    const f = $("taskPic");
+    if (!pic) { f.hidden = true; f.textContent = ""; return; }
+    f.innerHTML = scene(pic);
+    f.hidden = false;
   }
 
   /* ---------- Answer input ---------- */
@@ -906,7 +925,6 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
       el.classList.toggle("active", frac && active === k);
     });
     $("intSlot").textContent = slots.i || "?";
-    document.querySelectorAll("#taskText .cc.res").forEach(c => { const k = +c.dataset.col, v = slots.i; c.textContent = k < v.length ? v[v.length - 1 - k] : ""; });
     $("intSlot").classList.toggle("empty", !slots.i);
     $("unit").textContent = (task && task.unit) || "";
     $("answerBox").classList.remove("wrong", "right");
@@ -917,27 +935,9 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
   function renderTaskText() {
     const box = $("taskText");
     box.textContent = "";
-    if (task.text) { const p = document.createElement("p"); p.className = "story"; p.textContent = task.text; box.append(p); }
-    if (task.lines) task.lines.forEach(l => { const p = document.createElement("p"); p.className = "formula"; p.textContent = l; box.append(p); });
-    if (task.column) {
-      const nums = task.column.nums.map(String), res = String(task.answer);
-      const W = Math.max(res.length, ...nums.map(n => n.length)) + 1;
-      const g = document.createElement("div");
-      g.className = "column"; g.style.setProperty("--w", W);
-      g.setAttribute("aria-label", task.summary.replace(/ = .*/, ""));
-      nums.forEach((n, r) => {
-        for (let c = 0; c < W; c++) {
-          const cell = document.createElement("span"); cell.className = "cc";
-          const di = c - (W - n.length);
-          if (c === 0 && r === nums.length - 1) { cell.textContent = task.column.op; cell.classList.add("op"); }
-          else if (di >= 0) cell.textContent = n[di];
-          g.append(cell);
-        }
-      });
-      for (let c = 0; c < W; c++) { const cell = document.createElement("span"); cell.className = "cc res"; cell.dataset.col = W - 1 - c; g.append(cell); }
-      box.append(g);
-    }
-    $("taskHint").textContent = task.hint || (task.column ? "" : "Tippt das Ergebnis ein.");
+    const p = document.createElement("p"); p.className = "story"; p.textContent = task.text; box.append(p);
+    $("taskHint").textContent = "Tippt das Ergebnis ein.";
+    showPic(task.pic);
   }
   function setDoorVisual(day, opened) {
     const big = $("bigDoor");
@@ -965,7 +965,7 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     setDoorVisual(day, false);
     $("taskEyebrow").textContent = "Türchen " + day;
     $("taskTitle").textContent = current + " hat Türchen " + day + " gewählt";
-    $("taskLead").textContent = (task.lead ? task.lead + " " : "") + "Rechnet alle zusammen. Dann tippt " + current + " die Lösung ein.";
+    $("taskLead").textContent = "Rechnet alle zusammen. Dann tippt " + current + " die Lösung ein.";
     $("taskPart").hidden = false;
     $("rewardPart").hidden = true;
     $("feedback").textContent = ""; $("feedback").className = "feedback";
@@ -983,6 +983,7 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     $("taskPart").hidden = true;
     $("rewardPart").hidden = false;
     $("rightMsg").textContent = "";
+    showPic(o.pic);
     if (o.story) { $("recapStory").textContent = o.story; $("recapStory").hidden = false; } else $("recapStory").hidden = true;
     if (o.summary) $("recapSol").textContent = "Lösung: " + o.summary + (o.unit ? " " + o.unit : "");
     else $("recapSol").textContent = o.task ? "Aufgabe: " + String(o.task).replace(" = ?", "") + " = " + o.answer : "";
@@ -1002,7 +1003,6 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     if (task.mode === "int") {
       if (!slots.i) return bad("Erst die Lösung eintippen.", false);
       if (+slots.i === task.answer) return solve();
-      if (task.reverse) $("taskHint").textContent = "Tipp: Rechnet die Umkehraufgabe: " + task.reverse;
       return bad(wrongMsg(), true);
     }
     if (!slots.n && !slots.d) return slots.w ? bad(wrongMsg(), true) : bad("Erst die Lösung eintippen.", false);
@@ -1019,7 +1019,7 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     solvedDay = day;
     $("answerBox").classList.add("right");
     const reward = rewardFor(day);
-    state.opened[day] = { name: current, picture: PICS[day - 1], reward, story: task.text || (task.lines ? task.lines.join("   ") : ""), summary: task.summary, unit: task.unit || "", at: Date.now() };
+    state.opened[day] = { name: current, picture: PICS[day - 1], reward, story: task.text, pic: task.pic, summary: task.summary, unit: task.unit || "", at: Date.now() };
     state.turns.push(current);
     save();
     $("bigDoor").classList.add("opened");
@@ -1071,7 +1071,7 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
   });
 
   /* ---------- Settings ---------- */
-  const TYPE_IDS = { mul: "tMul", div: "tDiv", add: "tAdd", sub: "tSub", tausch: "tTausch", umkehr: "tUmkehr" };
+  const TYPE_IDS = { mul: "tMul", div: "tDiv", add: "tAdd", sub: "tSub" };
   let resetArmed = false, resetTimer = null;
   function openSettings() {
     $("fClass").value = state.className || "";
@@ -1176,25 +1176,54 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
 
   /* ---------- Snowfall ---------- */
   (function snow() {
-    const cv = $("snow"), ctx = cv.getContext("2d");
-    let W = 0, H = 0, flakes = [];
+    // two layers: small flakes behind the doors, a few big ones in front
+    const layers = [
+      { cv: $("snow"), dens: 1 / 13000, max: 120, size: [1.2, 4.2], speed: [.3, .9], alpha: .8 },
+      { cv: $("snowFront"), dens: reduce ? 0 : 1 / 55000, max: 30, size: [4.5, 8.5], speed: [.7, 1.5], alpha: .9 }
+    ];
+    let W = 0, H = 0;
+    const between = (a) => a[0] + Math.random() * (a[1] - a[0]);
+    function flake(L) { return { x: Math.random() * W, y: Math.random() * H, r: between(L.size), v: between(L.speed), d: Math.random() * 6, rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .012 }; }
     function size() {
       const dpr = window.devicePixelRatio || 1;
       W = window.innerWidth; H = window.innerHeight;
-      cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.round(Math.min(110, W * H / 14000));
-      flakes = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .8 + Math.random() * 2.4, v: .3 + Math.random() * .8, d: Math.random() * 6 }));
+      layers.forEach(L => {
+        L.ctx = L.cv.getContext("2d");
+        L.cv.width = W * dpr; L.cv.height = H * dpr; L.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        L.flakes = Array.from({ length: Math.round(Math.min(L.max, W * H * L.dens)) }, () => flake(L));
+      });
+    }
+    function drawFlake(c, f) {
+      c.save(); c.translate(f.x, f.y); c.rotate(f.rot);
+      if (f.r < 2) { c.beginPath(); c.arc(0, 0, f.r * .8, 0, Math.PI * 2); c.fill(); }
+      else {
+        const r = f.r;
+        c.lineWidth = Math.max(1, r * .2);
+        c.beginPath();
+        for (let i = 0; i < 6; i++) {
+          c.moveTo(0, 0); c.lineTo(0, -r);
+          c.moveTo(0, -r * .55); c.lineTo(-r * .3, -r * .8);
+          c.moveTo(0, -r * .55); c.lineTo(r * .3, -r * .8);
+          c.rotate(Math.PI / 3);
+        }
+        c.stroke();
+      }
+      c.restore();
     }
     function paint() {
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(244,240,230,.7)";
-      flakes.forEach(f => { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); });
+      layers.forEach(L => {
+        const c = L.ctx;
+        c.clearRect(0, 0, W, H);
+        c.fillStyle = c.strokeStyle = "rgba(244,240,230," + L.alpha + ")";
+        c.lineCap = "round";
+        L.flakes.forEach(f => drawFlake(c, f));
+      });
     }
     function tick(t) {
-      flakes.forEach(f => {
-        f.y += f.v; f.x += Math.sin(t / 1600 + f.d) * .35;
-        if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; }
-      });
+      layers.forEach(L => L.flakes.forEach(f => {
+        f.y += f.v; f.x += Math.sin(t / 1600 + f.d) * .35; f.rot += f.vr;
+        if (f.y > H + 12) { f.y = -12; f.x = Math.random() * W; }
+      }));
       paint();
       requestAnimationFrame(tick);
     }
