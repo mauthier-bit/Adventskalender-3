@@ -321,6 +321,9 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
 @keyframes twinkle { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(.82); opacity: .75; } }
 .leaf .deco { z-index: 0; }
 .leaf .n { position: relative; z-index: 1; text-shadow: 0 3px 0 rgba(0,0,0,.28); }
+.cap { position: absolute; left: -1px; right: -1px; top: 0; height: 17%; z-index: 1; pointer-events: none; line-height: 0; }
+.cap svg { width: 100%; height: 100%; display: block; }
+.leaf { overflow: hidden; }
 @keyframes pop { 0% { transform: scale(.85); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
 @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(4px); } }
 @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
@@ -618,6 +621,8 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     });
   }
 
+  const CAP_SVG = '<svg viewBox="0 0 100 26" preserveAspectRatio="none"><path d="M0 0H100V10Q97 16 92 11Q89 22 84 12Q79 9 75 14Q71 25 66 14Q60 9 55 13Q51 18 46 12Q40 8 35 14Q32 23 27 13Q22 9 17 14Q12 19 8 11Q4 15 0 11Z" transform="translate(0 2.5)" fill="#a9bdd6" opacity=".55"/><path d="M0 0H100V10Q97 16 92 11Q89 22 84 12Q79 9 75 14Q71 25 66 14Q60 9 55 13Q51 18 46 12Q40 8 35 14Q32 23 27 13Q22 9 17 14Q12 19 8 11Q4 15 0 11Z" fill="#fbfdff"/><path d="M6 4Q20 1 34 5M58 4Q72 1 90 4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/></svg>';
+  function capNode() { const c = document.createElement("span"); c.className = "cap"; c.setAttribute("aria-hidden", "true"); c.innerHTML = CAP_SVG; return c; }
   /* ---------- Board ---------- */
   function rewardFor(day) {
     const list = state.rewards.filter(Boolean);
@@ -647,7 +652,7 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
       } else {
         const num = document.createElement("span"); num.className = "n"; num.textContent = day;
         const knob = document.createElement("span"); knob.className = "knob";
-        b.append(...decoNodes(day, i), num, knob);
+        b.append(...decoNodes(day, i), capNode(), num, knob);
         b.setAttribute("aria-label", "Türchen " + day);
       }
       board.append(b);
@@ -945,8 +950,8 @@ fieldset.types small, .check small { color: #6b7385; font-weight: 600; }
     const idx = DOOR_ORDER.indexOf(day);
     $("bigLeaf").style.setProperty("--c", day === 24 ? "var(--gold)" : ["var(--pine)","var(--berry)","var(--spruce)"][idx % 3]);
     $("bigNum").textContent = day;
-    $("bigLeaf").querySelectorAll(".deco").forEach(d => d.remove());
-    $("bigLeaf").prepend(...decoNodes(day, idx));
+    $("bigLeaf").querySelectorAll(".deco, .cap").forEach(d => d.remove());
+    $("bigLeaf").prepend(...decoNodes(day, idx), capNode());
     $("bigInside").textContent = PICS[day - 1];
   }
   function showOverlay(id) {
